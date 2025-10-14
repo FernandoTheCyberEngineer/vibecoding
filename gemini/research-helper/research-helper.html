@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Deck // Bookmark Matrix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Removed external link tag for font to resolve MIME type error -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght{400;700}&family=Inter:wght{400;600;800}&display=swap');
+
+        /* Custom Neon Styling */
+        :root {
+            --neon-green: #39ff14;
+            --neon-pink: #ff1493;
+            --neon-blue: #00ffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d0d;
+            color: var(--neon-green);
+        }
+
+        .cyber-panel {
+            background-color: #1a1a1a;
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue), 0 0 5px var(--neon-blue) inset;
+            transition: all 0.2s ease;
+        }
+
+        .cyber-input, .cyber-textarea, .cyber-select {
+            background-color: #000;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-blue);
+            padding: 8px 12px;
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 0 5px var(--neon-green);
+        }
+
+        .cyber-input:focus, .cyber-textarea:focus {
+            outline: none;
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 8px var(--neon-pink);
+        }
+        
+        .cyber-select {
+            -webkit-appearance: none; /* Remove default arrow in Chrome/Safari */
+            -moz-appearance: none; /* Remove default arrow in Firefox */
+            appearance: none; /* Remove default arrow */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="%2339ff14"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 0.7em top 50%;
+            background-size: 0.65em auto;
+        }
+
+
+        .cyber-button {
+            background-color: var(--neon-green);
+            color: #000;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            padding: 8px 16px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .cyber-button:hover {
+            background-color: var(--neon-pink);
+            color: #fff;
+            box-shadow: 0 0 12px var(--neon-pink);
+            transform: translateY(-2px);
+        }
+
+        .gemini-response {
+            border-left: 3px solid var(--neon-pink);
+            padding-left: 12px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        /* Chat Tab Styling - Optimized for mobile */
+        .chat-tab {
+            font-family: 'Orbitron', sans-serif;
+            padding: 8px 12px; /* Reduced padding for mobile fit */
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            color: #ccc;
+            transition: all 0.2s ease;
+            font-size: 0.875rem; /* text-sm */
+        }
+
+        .chat-tab.active {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            font-weight: 700;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        /* Enforce stacking of main columns on all small screens using Tailwind utility: grid-cols-1 */
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen p-4 lg:p-8">
+
+    <!-- Header / Title Bar -->
+    <header class="text-center mb-6">
+        <h1 class="text-3xl sm:text-4xl font-bold uppercase text-green-400 tracking-widest" style="font-family: 'Orbitron', sans-serif; text-shadow: 0 0 5px #39ff14;">
+            :: NEURAL NET BOOKMARK DECK ::
+        </h1>
+        <p class="text-sm text-cyan-400 mt-2">v.1.4 - Protocol Active</p>
+    </header>
+
+    <div id="message-box" class="fixed top-0 left-1/2 -translate-x-1/2 mt-4 p-3 rounded-md z-50 text-center transition-opacity duration-300 opacity-0" style="min-width: 200px;"></div>
+
+    <!-- Main Content Grid: Stacks on mobile (grid-cols-1) and expands to 3 columns on large screens (lg:grid-cols-3) -->
+    <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Column 1: Input & Import/Export -->
+        <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-pink-500" style="font-family: 'Orbitron', sans-serif;">// Data Input Protocol</h2>
+
+            <!-- Single Bookmark Input -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-2 text-cyan-400">Insert Single Link</h3>
+                <form id="single-add-form" class="space-y-3">
+                    <input type="text" id="name" placeholder="Site Name (e.g., Gemini Docs)" class="cyber-input w-full rounded-sm" required>
+                    <input type="url" id="url" placeholder="URL (e.g., https://ai.google.dev)" class="cyber-input w-full rounded-sm" required>
+                    <input type="text" id="topic" placeholder="Topic (e.g., AI, Dev)" class="cyber-input w-full rounded-sm" required>
+                    
+                    <!-- Description Input with Gemini Autogenerate Feature -->
+                    <div class="flex gap-2">
+                        <input type="text" id="description" placeholder="Brief Site Description (Optional)" class="cyber-input w-full rounded-sm">
+                        <button type="button" onclick="handleDescriptionGeneration()" id="generate-desc-btn" class="cyber-button px-3 w-auto bg-pink-600 text-sm disabled:opacity-50" style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">GENERATE</button>
+                    </div>
+
+                    <button type="submit" class="cyber-button w-full rounded-sm">ADD LINK &gt;</button>
+                </form>
+            </div>
+
+            <!-- Multiple Bookmark Input -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-2 text-cyan-400">Bulk Data Entry (Name | URL | Topic | Description)</h3>
+                <textarea id="bulk-input" rows="4" placeholder="Gemini | https://ai.google.dev | AI | AI development resources
+GitHub | https://github.com | Code | Repository hosting and version control" class="cyber-textarea w-full rounded-sm"></textarea>
+                <button onclick="addMultipleBookmarks()" class="cyber-button w-full rounded-sm bg-blue-500" style="--neon-green: #00ffff; box-shadow: 0 0 8px #00ffff;">PROCESS BULK DATA &gt;</button>
+            </div>
+
+            <!-- Import/Export -->
+            <div class="mt-8 border-t border-gray-700 pt-4">
+                <h3 class="text-lg font-semibold mb-2 text-pink-500">I/O Operations</h3>
+                <div class="flex flex-col space-y-2">
+                    <button onclick="exportBookmarksData()" class="cyber-button bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">EXPORT BOOKMARKS (JSON) &gt;</button>
+                    <label for="import-file" class="cyber-button text-center bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">
+                        IMPORT BOOKMARKS (JSON)
+                    </label>
+                    <input type="file" id="import-file" accept=".json" onchange="handleImportJson(event)" class="hidden">
+                </div>
+            </div>
+        </section>
+
+        <!-- Column 2: Bookmark List & Filter -->
+        <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-green-400" style="font-family: 'Orbitron', sans-serif;">// Bookmark Directory</h2>
+
+            <!-- Controls: Stacks on mobile, row on tablet/desktop -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                <input type="text" id="filter-text" oninput="renderBookmarks()" placeholder="Search Name or URL" class="cyber-input flex-grow rounded-sm">
+                
+                <select id="filter-topic" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
+                    <option value="">All Topics</option>
+                    <!-- Topics populated by JS -->
+                </select>
+
+                <select id="sort-order" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
+                    <option value="asc">Sort Name (A-Z)</option>
+                    <option value="desc">Sort Name (Z-A)</option>
+                </select>
+            </div>
+
+            <!-- Bookmark List - Responsive grid: 1 column on mobile, 2 columns on medium/larger screens -->
+            <div id="bookmark-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto pr-2">
+                <!-- Bookmarks will be injected here -->
+                <p class="text-gray-500">Initializing deck...</p>
+            </div>
+        </section>
+
+        <!-- Column 3: Specialized Chatbots -->
+        <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
+            
+            <!-- Tab Controls -->
+            <div class="flex border-b border-gray-700 mb-4">
+                <button id="tab-general" class="chat-tab active" onclick="switchChatTab('general')">General Query (Gemini)</button>
+                <button id="tab-cybersec" class="chat-tab" onclick="switchChatTab('cybersec')">CyberSec Architect</button>
+            </div>
+
+            <h2 id="chat-title" class="text-xl sm:text-2xl font-bold mb-4 uppercase text-cyan-400" style="font-family: 'Orbitron', sans-serif;">// Gemini Data Stream</h2>
+
+            <!-- Chat Content Container (General) -->
+            <div id="chat-general" class="chat-content active-chat">
+                <div class="h-[40vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-cyan-500" style="box-shadow: 0 0 5px #00ffff;" id="chat-general-output">
+                    <div class="text-gray-500">
+                        <p class="text-sm">STATUS: Awaiting Query. Use this channel for general research or knowledge retrieval.</p>
+                    </div>
+                </div>
+                <!-- General Chat Input -->
+                <form id="gemini-form" class="space-y-3">
+                    <input type="text" id="general-query" placeholder="Enter research query (e.g., 'What is quantum computing?')" class="cyber-input w-full rounded-sm" required>
+                    <div class="flex gap-2">
+                        <button type="submit" id="general-submit-btn" class="cyber-button flex-grow bg-cyan-500" style="--neon-green: #00ffff; box-shadow: 0 0 8px #00ffff;">INITIATE QUERY &gt;</button>
+                        <button type="button" onclick="saveCurrentResponseToTxt()" id="save-chat-btn-general" class="cyber-button px-3 bg-pink-500 disabled:opacity-50" disabled style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">SAVE TXT</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Chat Content Container (CyberSec) -->
+            <div id="chat-cybersec" class="chat-content hidden">
+                <div class="h-[40vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-green-500" style="box-shadow: 0 0 5px #39ff14;" id="chat-cybersec-output">
+                    <div class="text-gray-500">
+                        <p class="text-sm">STATUS: Architect Ready. Use this channel for IT, Networking, or CyberSec queries only.</p>
+                    </div>
+                </div>
+                <!-- CyberSec Chat Input -->
+                <form id="cybersec-form" class="space-y-3">
+                    <input type="text" id="cybersec-query" placeholder="Ask a networking or security question..." class="cyber-input w-full rounded-sm" required>
+                    <div class="flex gap-2">
+                        <button type="submit" id="cybersec-submit-btn" class="cyber-button flex-grow bg-green-500" style="--neon-green: #39ff14; box-shadow: 0 0 8px #39ff14;">INITIATE ARCHITECT QUERY &gt;</button>
+                        <button type="button" onclick="saveCurrentResponseToTxt()" id="save-chat-btn-cybersec" class="cyber-button px-3 bg-pink-500 disabled:opacity-50" disabled style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">SAVE TXT</button>
+                    </div>
+                </form>
+            </div>
+            
+        </section>
+    </main>
+    
+    <!-- EDIT MODAL STRUCTURE -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-75 flex items-center justify-center p-4">
+        <div class="cyber-panel p-6 rounded-lg w-full max-w-lg">
+            <h2 class="text-2xl font-bold mb-4 uppercase text-pink-500" style="font-family: 'Orbitron', sans-serif;">// EDIT BOOKMARK</h2>
+            <form id="edit-form" class="space-y-4">
+                <!-- Hidden inputs to store the original key for identification -->
+                <input type="hidden" id="edit-original-url">
+                <input type="hidden" id="edit-original-topic">
+
+                <label class="block">
+                    <span class="text-cyan-400 text-sm font-semibold block mb-1">Name:</span>
+                    <input type="text" id="edit-name" class="cyber-input w-full rounded-sm mt-1" required>
+                </label>
+                <label class="block">
+                    <span class="text-cyan-400 text-sm font-semibold block mb-1">URL:</span>
+                    <input type="url" id="edit-url" class="cyber-input w-full rounded-sm mt-1" required>
+                </label>
+                <label class="block">
+                    <span class="text-cyan-400 text-sm font-semibold block mb-1">Topic:</span>
+                    <input type="text" id="edit-topic" class="cyber-input w-full rounded-sm mt-1" required>
+                </label>
+                <label class="block">
+                    <span class="text-cyan-400 text-sm font-semibold block mb-1">Description:</span>
+                    <textarea id="edit-description" rows="3" class="cyber-textarea w-full rounded-sm mt-1"></textarea>
+                </label>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="cyber-button bg-gray-700 text-gray-200" style="--neon-green: #ccc; box-shadow: 0 0 5px #ccc;">CANCEL</button>
+                    <button type="submit" class="cyber-button bg-green-500" style="--neon-green: #39ff14; box-shadow: 0 0 8px #39ff14;">SAVE CHANGES &gt;</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- Global Variables & Constants ---
+        let bookmarks = []; 
+        const STORAGE_KEY = 'cyberpunk_bookmarks';
+
+        // Chat State Management
+        let chatState = {
+            activeBot: 'general', // 'general' or 'cybersec'
+            general: { query: '', response: '' },
+            cybersec: { query: '', response: '' }
+        };
+
+        // LLM API configuration (MUST remain empty string)
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        // --- Utility Functions ---
+
+        /**
+         * Shows a transient message box notification.
+         */
+        function showMessage(message, type = 'info') {
+            const box = document.getElementById('message-box');
+            let bgColor = 'bg-gray-800';
+            let textColor = 'text-white';
+
+            switch(type) {
+                case 'success':
+                    bgColor = 'bg-green-700';
+                    textColor = 'text-green-200';
+                    break;
+                case 'error':
+                    bgColor = 'bg-red-700';
+                    textColor = 'text-red-200';
+                    break;
+                case 'info':
+                default:
+                    bgColor = 'bg-blue-700';
+                    textColor = 'text-blue-200';
+                    break;
+            }
+
+            box.className = `fixed top-0 left-1/2 -translate-x-1/2 mt-4 p-3 rounded-md z-50 text-center transition-opacity duration-300 ${bgColor} ${textColor} opacity-100`;
+            box.textContent = message;
+
+            setTimeout(() => {
+                box.classList.remove('opacity-100');
+                box.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        /**
+         * Sanitizes user input for display or storage.
+         */
+        function sanitizeInput(input) {
+            return input ? String(input).trim().replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
+        }
+
+        /**
+         * Checks if a bookmark with the same URL and Topic already exists.
+         */
+        function isDuplicate(url, topic) {
+            return bookmarks.some(b => b.url === url && b.topic === topic);
+        }
+
+        /**
+         * Saves the current bookmarks array to local storage.
+         */
+        function saveBookmarks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+            } catch (error) {
+                console.error("Error saving to localStorage:", error);
+            }
+        }
+
+        /**
+         * Loads bookmarks from local storage.
+         */
+        function loadBookmarks() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    bookmarks = JSON.parse(stored);
+                    // Ensure all bookmarks have a description field for consistency
+                    bookmarks = bookmarks.map(b => ({ ...b, description: b.description || '' }));
+                } else {
+                    bookmarks = [];
+                }
+            } catch (error) {
+                console.error("Error loading from localStorage:", error);
+                bookmarks = [];
+            }
+        }
+        
+        /**
+         * Downloads content as a file.
+         */
+        function handleExportFile(content, filename, mimeType) {
+            try {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showMessage(`File '${filename}' downloaded successfully.`, 'success');
+            } catch (error) {
+                console.error("Download Error:", error);
+                showMessage("ERROR: File download failed.", 'error');
+            }
+        }
+        
+        /**
+         * Exports the locally scoped bookmarks data.
+         */
+        function exportBookmarksData() {
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 10).replace(/-/g, ''); 
+            const filename = `cyberdeck_bookmarks_export_${dateStr}.json`;
+            handleExportFile(JSON.stringify(bookmarks, null, 2), filename, 'application/json');
+        }
+
+        /**
+         * Populates the Topic dropdown dynamically with unique topics.
+         */
+        function populateTopicFilter() {
+            const select = document.getElementById('filter-topic');
+            const currentTopic = select.value;
+            const topics = [...new Set(bookmarks.map(b => b.topic).filter(t => t))].sort();
+            select.innerHTML = '<option value="">All Topics</option>';
+            topics.forEach(topic => {
+                const option = document.createElement('option');
+                option.value = topic;
+                option.textContent = topic;
+                if (topic === currentTopic) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+
+
+        /**
+         * Renders the bookmark list based on current filter and sort settings.
+         */
+        function renderBookmarks() {
+            const listContainer = document.getElementById('bookmark-list');
+            const filterText = sanitizeInput(document.getElementById('filter-text').value).toLowerCase();
+            const filterTopic = document.getElementById('filter-topic').value;
+            const sortOrder = document.getElementById('sort-order').value;
+
+            // 1. Filtering
+            let filtered = bookmarks.filter(b => {
+                const textMatch = !filterText || 
+                                  b.name.toLowerCase().includes(filterText) || 
+                                  b.url.toLowerCase().includes(filterText) ||
+                                  b.description.toLowerCase().includes(filterText);
+                
+                const topicMatch = !filterTopic || filterTopic === "" || b.topic === filterTopic;
+                
+                return textMatch && topicMatch;
+            });
+
+            // 2. Sorting (by name)
+            filtered.sort((a, b) => {
+                const nameA = a.name.toLowerCase();
+                const nameB = b.name.toLowerCase();
+                if (sortOrder === 'asc') {
+                    return nameA > nameB ? 1 : nameA < nameB ? -1 : 0;
+                } else {
+                    return nameA < nameB ? 1 : nameA > nameB ? -1 : 0;
+                }
+            });
+
+            // 3. Rendering
+            listContainer.innerHTML = '';
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `<p class="md:col-span-2 lg:col-span-3 text-gray-500 italic p-4">:: LOG :: No bookmarks match the current filter or deck is empty.</p>`;
+                return;
+            }
+
+            filtered.forEach(b => {
+                // Escape single quotes in description for safe passing to onclick handler
+                const safeDescription = b.description.replace(/'/g, "\\'");
+
+                const item = document.createElement('div');
+                item.className = 'group p-3 rounded-md bg-gray-800 hover:bg-gray-700 transition duration-150 border-l-4 border-cyan-400 flex flex-col justify-between h-full';
+                
+                const contentHTML = `
+                    <div class="flex-grow min-w-0">
+                        <div class="flex justify-between items-start">
+                            <a href="${b.url}" target="_blank" class="text-lg font-semibold text-green-400 hover:text-pink-500 block leading-tight" style="font-family: 'Orbitron', sans-serif;">
+                                ${b.name}
+                            </a>
+                            <div class="flex space-x-2">
+                                <!-- EDIT BUTTON -->
+                                <button onclick="openEditModal('${b.name}', '${b.url}', '${b.topic}', '${safeDescription}')" class="text-cyan-500 hover:text-cyan-300 p-1 transition duration-150 rounded-full" title="Edit Link">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-7 1l4-4m-4 4l-4 4m8-12a2 2 0 100-4 2 2 0 000 4zM15 13l2-2"></path></svg>
+                                </button>
+                                <!-- DELETE BUTTON -->
+                                <button onclick="deleteBookmark('${b.name}', '${b.url}')" class="text-red-500 hover:text-red-300 p-1 transition duration-150 rounded-full" title="Remove Link">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1 break-all">${b.url}</p>
+                        
+                        ${b.description ? 
+                            `<p class="text-sm text-gray-300 mt-3 p-2 bg-gray-900 rounded hidden group-hover:block transition-all duration-300 border-l border-pink-500 italic">
+                                <span class="text-pink-400">// Note:</span> ${b.description}
+                            </p>` : ''
+                        }
+                    </div>
+                    <!-- Topic Tag at the bottom -->
+                    <span class="text-xs inline-block mt-3 px-2 py-0.5 rounded-full bg-pink-700 text-pink-200 uppercase tracking-widest self-start">${b.topic}</span>
+                `;
+                item.innerHTML = contentHTML;
+
+                listContainer.appendChild(item);
+            });
+            saveBookmarks();
+        }
+
+        /**
+         * Deletes a bookmark based on name and URL (a unique identifier).
+         */
+        window.deleteBookmark = function(name, url) {
+            const initialLength = bookmarks.length;
+            bookmarks = bookmarks.filter(b => !(b.name === name && b.url === url));
+            if (bookmarks.length < initialLength) {
+                showMessage(`Link '${name}' removed.`, 'success');
+                populateTopicFilter(); 
+                renderBookmarks();
+            }
+        }
+
+
+        /**
+         * Adds a single bookmark from the form, with duplication check.
+         */
+        function addSingleBookmark(event) {
+            event.preventDefault();
+            const name = sanitizeInput(document.getElementById('name').value);
+            const url = sanitizeInput(document.getElementById('url').value);
+            const topic = sanitizeInput(document.getElementById('topic').value).split(/\s+/).filter(t => t.length > 0)[0] || 'untagged'; 
+            const description = sanitizeInput(document.getElementById('description').value);
+
+            if (name && url && topic) {
+                if (isDuplicate(url, topic)) {
+                    showMessage(`DUPLICATE DETECTED: Link already exists for URL '${name}' under Topic '${topic}'. Insertion denied.`, 'error');
+                    return; 
+                }
+                
+                bookmarks.push({ name, url, topic, description });
+                document.getElementById('single-add-form').reset();
+                showMessage(`Link '${name}' added to deck.`, 'success');
+                populateTopicFilter(); 
+                renderBookmarks();
+            }
+        }
+
+        /**
+         * Parses and adds multiple bookmarks from the textarea, skipping duplicates.
+         */
+        function addMultipleBookmarks() {
+            const bulkText = document.getElementById('bulk-input').value;
+            const lines = bulkText.split('\n').filter(line => line.trim() !== '');
+            let addedCount = 0;
+            let skippedCount = 0;
+
+            if (lines.length === 0) {
+                showMessage("No valid bulk data found. Format: Name | URL | Topic | Description", 'info');
+                return;
+            }
+
+            lines.forEach((line, index) => {
+                const parts = line.split('|').map(p => p.trim());
+                
+                if (parts.length >= 3) { 
+                    const name = sanitizeInput(parts[0]);
+                    const url = sanitizeInput(parts[1]);
+                    const topic = sanitizeInput(parts[2]).split(/\s+/).filter(t => t.length > 0)[0] || 'untagged'; 
+                    const description = parts.length > 3 ? sanitizeInput(parts[3]) : '';
+                    
+                    if (name && url && topic && (url.startsWith('http://') || url.startsWith('https://'))) {
+                        if (isDuplicate(url, topic)) {
+                            skippedCount++;
+                            return; 
+                        }
+                        
+                        bookmarks.push({ name, url, topic, description });
+                        addedCount++;
+                    }
+                }
+            });
+
+            document.getElementById('bulk-input').value = '';
+            
+            if (addedCount > 0 || skippedCount > 0) {
+                let message = `${addedCount} new links injected into deck.`;
+                if (skippedCount > 0) {
+                    message += ` (${skippedCount} duplicates skipped.)`;
+                }
+                showMessage(message, 'success');
+                populateTopicFilter(); 
+                renderBookmarks();
+            } else {
+                showMessage("No valid bulk data found, or data did not meet validation.", 'error');
+            }
+        }
+
+        /**
+         * Imports bookmarks from a selected JSON file, skipping duplicates.
+         */
+        function handleImportJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (Array.isArray(importedData)) {
+                        let addedCount = 0;
+                        let skippedCount = 0;
+                        
+                        // Validate and merge
+                        importedData.forEach(b => {
+                            const name = sanitizeInput(b.name);
+                            const url = sanitizeInput(b.url);
+                            const topic = sanitizeInput(b.topic).split(/\s+/).filter(t => t.length > 0)[0] || 'untagged';
+                            const description = sanitizeInput(b.description || '');
+
+                            if (name && url && topic) {
+                                if (isDuplicate(url, topic)) {
+                                    skippedCount++;
+                                    return;
+                                }
+
+                                bookmarks.push({ name, url, topic, description });
+                                addedCount++;
+                            }
+                        });
+                        
+                        if (addedCount > 0 || skippedCount > 0) {
+                             let message = `${addedCount} new links imported and merged.`;
+                             if (skippedCount > 0) {
+                                message += ` (${skippedCount} duplicates skipped.)`;
+                             }
+                             showMessage(message, 'success');
+                             populateTopicFilter(); 
+                             renderBookmarks();
+                        } else {
+                            showMessage("Imported file contains no valid bookmark objects or all were duplicates.", 'error');
+                        }
+                    } else {
+                        throw new Error("JSON structure is not an array.");
+                    }
+                } catch (error) {
+                    console.error("JSON Import Error:", error);
+                    showMessage(`ERROR: Failed to parse or process imported file. Details: ${error.message}`, 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; 
+        }
+
+        // --- EDIT MODAL FUNCTIONS ---
+
+        /**
+         * Opens the edit modal and pre-fills the form with bookmark data.
+         * Note: original URL and Topic are used as the unique key for identification.
+         */
+        window.openEditModal = function(name, url, topic, description) {
+            document.getElementById('edit-original-url').value = url;
+            document.getElementById('edit-original-topic').value = topic;
+
+            document.getElementById('edit-name').value = name;
+            document.getElementById('edit-url').value = url;
+            document.getElementById('edit-topic').value = topic;
+            document.getElementById('edit-description').value = description;
+
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        /**
+         * Closes the edit modal.
+         */
+        window.closeEditModal = function() {
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        /**
+         * Saves the edited bookmark data.
+         */
+        function saveEditedBookmark(event) {
+            event.preventDefault();
+            
+            const originalUrl = document.getElementById('edit-original-url').value;
+            const originalTopic = document.getElementById('edit-original-topic').value;
+
+            const newName = sanitizeInput(document.getElementById('edit-name').value);
+            const newUrl = sanitizeInput(document.getElementById('edit-url').value);
+            const newTopic = sanitizeInput(document.getElementById('edit-topic').value).split(/\s+/).filter(t => t.length > 0)[0] || 'untagged'; 
+            const newDescription = sanitizeInput(document.getElementById('edit-description').value);
+            
+            if (!newName || !newUrl || !newTopic) {
+                showMessage("Name, URL, and Topic are required.", 'error');
+                return;
+            }
+
+            const index = bookmarks.findIndex(b => b.url === originalUrl && b.topic === originalTopic);
+
+            if (index !== -1) {
+                // Check for duplicate in case URL/Topic was changed
+                const isDuplicated = bookmarks.some((b, i) => 
+                    i !== index && b.url === newUrl && b.topic === newTopic
+                );
+
+                if (isDuplicated) {
+                    showMessage("DUPLICATE DETECTED: The new URL/Topic combination already exists.", 'error');
+                    return;
+                }
+
+                bookmarks[index] = { 
+                    name: newName, 
+                    url: newUrl, 
+                    topic: newTopic, 
+                    description: newDescription 
+                };
+
+                closeEditModal();
+                showMessage(`Link '${newName}' updated successfully.`, 'success');
+                populateTopicFilter(); 
+                renderBookmarks();
+
+            } else {
+                showMessage("ERROR: Could not find original bookmark in deck.", 'error');
+                closeEditModal();
+            }
+        }
+
+        // --- GEMINI CHATBOT FUNCTIONS ---
+
+        /**
+         * Executes the Gemini API call with exponential backoff.
+         */
+        async function fetchWithBackoff(url, options, retries = 3) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i < retries - 1) {
+                        const delay = Math.pow(2, i) * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+        }
+
+        /**
+         * Calls Gemini to generate a description for a given URL and Name.
+         */
+        async function generateDescription(url, name) {
+            const prompt = `Generate a single, concise, professional description (under 15 words) for the website named "${name}" located at URL: ${url}. Focus on the site's primary function or topic.`;
+            
+            const button = document.getElementById('generate-desc-btn');
+            const originalText = button.textContent;
+            
+            button.disabled = true;
+            button.textContent = 'QUERYING...';
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                // Use a strict system instruction to get a clean description
+                systemInstruction: { parts: [{ text: "You are a professional summarization AI. You must respond with only the generated description text, no preamble or explanation. Keep the response under 15 words." }] }
+            };
+
+            try {
+                // Use a non-grounded call for creative/summarization task
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                
+                if (generatedText) {
+                    // Inject result into the description field
+                    document.getElementById('description').value = generatedText.trim();
+                    showMessage("Description generated successfully.", 'success');
+                } else {
+                    showMessage("Failed to generate description. Try a different name/URL.", 'error');
+                }
+
+            } catch (error) {
+                console.error("Description API Error:", error);
+                showMessage("ERROR: Description generation failed.", 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        }
+        
+        /**
+         * Handles the click event for description generation.
+         */
+        window.handleDescriptionGeneration = async function() {
+            const name = sanitizeInput(document.getElementById('name').value);
+            const url = sanitizeInput(document.getElementById('url').value);
+
+            if (!name || !url) {
+                showMessage("Please fill in the Site Name and a valid URL first.", 'info');
+                return;
+            }
+            
+            await generateDescription(url, name);
+        }
+
+        /**
+         * Toggles the active chat interface.
+         */
+        window.switchChatTab = function(tabName) {
+            chatState.activeBot = tabName;
+
+            document.querySelectorAll('.chat-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.chat-tab').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`chat-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+
+            const title = document.getElementById('chat-title');
+            if (tabName === 'general') {
+                title.textContent = '// Gemini Data Stream';
+                title.classList.remove('text-green-400');
+                title.classList.add('text-cyan-400');
+            } else {
+                title.textContent = '// CyberSec Architect';
+                title.classList.remove('text-cyan-400');
+                title.classList.add('text-green-400');
+            }
+            
+            // Re-enable/disable save button based on current chat history
+            const saveBtn = document.getElementById(`save-chat-btn-${tabName}`);
+            saveBtn.disabled = !chatState[tabName].response;
+        }
+
+        /**
+         * Generic function to handle API calls and UI updates for a specific bot.
+         */
+        async function handleGeminiCall(userQuery, botKey, systemInstruction = null) {
+            const outputDiv = document.getElementById(`chat-${botKey}-output`);
+            const queryInput = document.getElementById(`${botKey}-query`);
+            const submitBtn = document.getElementById(`${botKey}-submit-btn`);
+            const saveBtn = document.getElementById(`save-chat-btn-${botKey}`);
+
+            if (!userQuery) return;
+
+            // Update UI state
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'TRANSMITTING...';
+            saveBtn.disabled = true;
+
+            const userMessage = `<div class="p-2 bg-blue-900/50 rounded-md mb-2"><strong class="text-blue-400">USER &gt;</strong> ${userQuery}</div>`;
+            outputDiv.innerHTML += userMessage;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+
+            const loadingMessage = `<div id="gemini-loading-${botKey}" class="text-cyan-400 italic mb-2">BOT &gt; Processing query...</div>`;
+            outputDiv.innerHTML += loadingMessage;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            
+            // Construct payload with optional system instruction
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+            };
+            
+            if (systemInstruction) {
+                payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                let generatedText = "ERROR: No response received.";
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    generatedText = candidate.content.parts[0].text;
+                }
+
+                // Remove loading message
+                const loading = document.getElementById(`gemini-loading-${botKey}`);
+                if (loading) loading.remove();
+
+                const responseColor = botKey === 'cybersec' ? 'text-green-500' : 'text-pink-500';
+                const geminiMessage = `
+                    <div class="p-2 rounded-md mb-2">
+                        <strong class="${responseColor}">BOT &gt;</strong>
+                        <div class="gemini-response mt-1">${generatedText}</div>
+                    </div>
+                `;
+                outputDiv.innerHTML += geminiMessage;
+                outputDiv.scrollTop = outputDiv.scrollHeight;
+
+                // Store for potential saving
+                chatState[botKey].query = userQuery;
+                chatState[botKey].response = generatedText;
+                saveBtn.disabled = false;
+                queryInput.value = ''; // Clear input on success
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                
+                const loading = document.getElementById(`gemini-loading-${botKey}`);
+                if (loading) loading.remove();
+
+                outputDiv.innerHTML += `<div class="p-2 bg-red-900/50 rounded-md mb-2"><strong class="text-red-400">ERROR &gt;</strong> Connection or API failure. Check console.</div>`;
+                showMessage("Gemini API Error. Check console for details.", 'error');
+
+            } finally {
+                // Reset UI state
+                submitBtn.disabled = false;
+                submitBtn.textContent = botKey === 'cybersec' ? 'INITIATE ARCHITECT QUERY >' : 'INITIATE QUERY >';
+            }
+        }
+        
+        /**
+         * Handler for the General Gemini Chatbot.
+         */
+        async function generateGeneralResponse(event) {
+            event.preventDefault();
+            const userQuery = sanitizeInput(document.getElementById('general-query').value);
+            // General bot has no specific system instruction
+            await handleGeminiCall(userQuery, 'general');
+        }
+
+
+        /**
+         * Handler for the Specialized CyberSec Architect Chatbot.
+         */
+        async function generateCyberSecResponse(event) {
+            event.preventDefault();
+            const userQuery = sanitizeInput(document.getElementById('cybersec-query').value);
+            
+            // Specialized system instruction for the CyberSec Architect
+            const cyberSecSystemPrompt = `You are an expert Cybersecurity Architect. Your purpose is to provide accurate, grounded, and technical answers strictly related to the fields of computer science, cybersecurity, computer networking, software architecture, and information technology.
+
+RULES:
+1. When a user asks a question *related* to your field (computer science, cybersecurity, networking, IT, or software architecture), you must provide a detailed and accurate response, providing external web sources where possible.
+2. When a user asks a question that is *NOT* related to your field (e.g., cooking, sports, philosophy, history, fashion, art), you must respond with only the phrase "OFF-TOPIC: Request outside operational parameters." Do not provide any other information or explanation in this case.`;
+            
+            await handleGeminiCall(userQuery, 'cybersec', cyberSecSystemPrompt);
+        }
+        
+        /**
+         * Downloads the last response from the active chat bot to a TXT file.
+         */
+        function saveCurrentResponseToTxt() {
+            const botKey = chatState.activeBot;
+            const currentQuery = chatState[botKey].query;
+            const currentResponse = chatState[botKey].response;
+            const botName = botKey === 'general' ? 'GEMINI' : 'CYBERSECARCHITECT';
+
+            if (!currentResponse) {
+                showMessage("No active response to save.", 'info');
+                return;
+            }
+
+            // Filename generation logic (using user-defined word combination)
+            const query = currentQuery.toLowerCase();
+            const stopWords = new Set(['what', 'is', 'are', 'the', 'of', 'a', 'an', 'explain', 'summarize', 'write', 'me', 'in', 'and', 'or', 'how', 'do', 'does', 'can', 'you', 'give', 'top', 'list', 'show', 'find', 'best', 'request', 'generate', 'format', 'about', 'some', 'tell', 'for', '5']);
+            
+            const significantWords = query.split(/\s+/)
+                .filter(word => word.length > 2 && !stopWords.has(word));
+            
+            const combinedWords = significantWords.slice(0, 4);
+            let topic = combinedWords.length > 0 ? combinedWords.join('') : 'RESEARCH';
+            topic = topic.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+            const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
+            const filename = `${botName}_${topic}_${dateStr}_${timeStr}.txt`;
+            
+            const fileContent = `--- BOT: ${botName} ---\n--- Query Topic: ${topic} ---\n--- Full Query: ${currentQuery} ---\n--- Generated at: ${now.toISOString()} ---\n\n${currentResponse}`;
+
+            handleExportFile(fileContent, filename, 'text/plain');
+        }
+
+        // --- EXPOSE FUNCTIONS TO GLOBAL SCOPE FOR INLINE HTML HANDLERS ---
+        window.addMultipleBookmarks = addMultipleBookmarks;
+        window.handleImportJson = handleImportJson;
+        window.saveCurrentResponseToTxt = saveCurrentResponseToTxt;
+        window.renderBookmarks = renderBookmarks;
+        window.exportBookmarksData = exportBookmarksData; 
+        window.handleDescriptionGeneration = handleDescriptionGeneration;
+        window.openEditModal = openEditModal;
+        // --- Initialization ---
+
+        window.onload = function() {
+            // Attach event listeners
+            document.getElementById('single-add-form').addEventListener('submit', addSingleBookmark);
+            document.getElementById('edit-form').addEventListener('submit', saveEditedBookmark);
+            
+            // Attach specific handlers to the two chat forms
+            document.getElementById('gemini-form').addEventListener('submit', generateGeneralResponse);
+            document.getElementById('cybersec-form').addEventListener('submit', generateCyberSecResponse);
+
+
+            // Initial load and render
+            loadBookmarks();
+            populateTopicFilter(); 
+            renderBookmarks();
+            
+            // Ensure the correct tab is displayed on load
+            switchChatTab('general');
+            
+            console.log("Cyber-Deck Initialized. Data loaded from localStorage.");
+        };
+    </script>
+</body>
+</html>
+

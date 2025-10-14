@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temporal Shelf - Library Navigator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Retro/Digital Font and BTTF Palette */
+        @import url('https://fonts.googleapis.com/css2?family=Major+Mono+Display&display=swap');
+        
+        :root {
+            --color-neon-blue: #00ffff;
+            --color-neon-pink: #ff00ff;
+            --color-dark-bg: #111827; /* Dark Slate */
+            --color-accent-green: #38bdf8; /* Sky Blue for accent */
+        }
+        
+        body {
+            font-family: 'Major Mono Display', monospace;
+            background-color: var(--color-dark-bg);
+            color: var(--color-neon-blue);
+            min-height: 100vh;
+        }
+
+        .neon-text-blue {
+            text-shadow: 0 0 5px var(--color-neon-blue), 0 0 10px var(--color-neon-blue);
+        }
+        
+        .neon-text-pink {
+            text-shadow: 0 0 5px var(--color-neon-pink), 0 0 10px var(--color-neon-pink);
+        }
+
+        .neon-border-pink {
+            border: 2px solid var(--color-neon-pink);
+            box-shadow: 0 0 5px var(--color-neon-pink), 0 0 15px var(--color-neon-pink) inset;
+        }
+
+        .input-style {
+            background-color: #1f2937;
+            border: 1px solid var(--color-accent-green);
+            color: var(--color-neon-blue);
+            transition: all 0.3s;
+        }
+
+        .input-style:focus {
+            outline: none;
+            box-shadow: 0 0 5px var(--color-accent-green), 0 0 10px var(--color-accent-green);
+        }
+
+        .neon-button {
+            background-color: #4f46e5;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 0 5px #4f46e5;
+        }
+
+        .neon-button:hover {
+            background-color: #6366f1;
+            box-shadow: 0 0 10px #6366f1, 0 0 20px #6366f1;
+            transform: translateY(-2px);
+        }
+
+        .status-reading { background-color: #ef4444; } /* Red */
+        .status-finished { background-color: #22c55e; } /* Green */
+        .status-to-read { background-color: #3b82f6; } /* Blue */
+
+        /* Custom scrollbar for better theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--color-neon-blue);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--color-neon-pink);
+        }
+        
+        /* Custom styles for rendering Markdown text output */
+        .recommendation-output {
+            white-space: pre-wrap; /* Preserve formatting like line breaks */
+            line-height: 1.6;
+        }
+        .recommendation-output strong {
+            color: var(--color-neon-pink); /* Highlight bold text (like titles) */
+        }
+        
+        /* Styles for book card hover effect - Description visibility */
+        .book-card .book-description {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out, padding 0.3s ease-in-out;
+            padding-top: 0;
+        }
+        
+        .book-card:hover .book-description {
+            max-height: 100px; /* Height to reveal content */
+            opacity: 1;
+            padding-top: 0.75rem; /* Tailwind pt-3 equivalent */
+        }
+        .book-card .book-description p {
+            margin-bottom: 0; /* Ensure no extra spacing within the description */
+        }
+        
+        /* Styling for the new analysis output within the card */
+        #analysis-output h4 {
+            color: var(--color-neon-blue);
+            text-shadow: 0 0 3px var(--color-neon-blue);
+        }
+        #analysis-output ul {
+            list-style: disc;
+            margin-left: 1.5rem;
+            padding-left: 0.5rem;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- HEADER - FLUX CAPACITOR STYLE -->
+        <header class="text-center mb-10 py-4 neon-border-pink rounded-lg bg-gray-900/50">
+            <h1 class="text-4xl md:text-6xl neon-text-blue mb-2">Temporal Shelf</h1>
+            <!-- ADDED VERSION NUMBER HERE -->
+            <p class="text-xs text-neon-pink neon-text-pink">Version V2.1: Chronometer Enhanced</p> 
+            <p class="text-lg text-gray-400">Where we're going, we don't need libraries.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- COLUMN 1: BOOK MANAGEMENT FORM & BULK INPUT -->
+            <div class="lg:col-span-1 p-6 rounded-xl bg-gray-800/80 shadow-2xl">
+                <h2 class="text-2xl neon-text-blue mb-6 border-b pb-2 border-gray-700">Chronology Input</h2>
+                <form id="bookForm" class="space-y-4">
+                    <input type="hidden" id="bookId">
+
+                    <!-- Title -->
+                    <label class="block">
+                        <span class="text-sm">Title</span>
+                        <input type="text" id="title" required class="mt-1 block w-full p-2 rounded input-style">
+                    </label>
+                    
+                    <!-- Description -->
+                    <label class="block">
+                        <span class="text-sm">Synopsis</span>
+                        <textarea id="description" rows="2" class="mt-1 block w-full p-2 rounded input-style"></textarea>
+                    </label>
+
+                    <!-- Topic & Format (Flex Row) -->
+                    <div class="flex space-x-4">
+                        <label class="block w-1/2">
+                            <!-- TOPIC INPUT IS NOW EDITABLE WITH DATALIST FOR SUGGESTIONS -->
+                            <span class="text-sm">Topic</span>
+                            <input type="text" id="topic" required list="topicSuggestions" class="mt-1 block w-full p-2 rounded input-style" placeholder="Enter or select topic">
+                            <!-- Datalist for suggestions based on existing topics -->
+                            <datalist id="topicSuggestions">
+                                <!-- Dynamic options populated by JS -->
+                            </datalist>
+                        </label>
+                        <label class="block w-1/2">
+                            <span class="text-sm">Format</span>
+                            <select id="format" required class="mt-1 block w-full p-2 rounded input-style">
+                                <option value="Physical">Physical</option>
+                                <option value="Digital">Digital</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <!-- Location & Pages (Flex Row) -->
+                    <div class="flex space-x-4">
+                        <label class="block w-1/2">
+                            <span class="text-sm">Location (Shelf/Path)</span>
+                            <input type="text" id="location" class="mt-1 block w-full p-2 rounded input-style">
+                        </label>
+                        <label class="block w-1/2">
+                            <span class="text-sm">Pages</span>
+                            <input type="number" id="pages" class="mt-1 block w-full p-2 rounded input-style min-w-0" min="1">
+                        </label>
+                    </div>
+
+                    <!-- Dates (Flex Row) -->
+                    <div class="flex space-x-4">
+                        <label class="block w-1/2">
+                            <span class="text-sm">Date Started</span>
+                            <input type="date" id="dateStarted" class="mt-1 block w-full p-2 rounded input-style">
+                        </label>
+                        <label class="block w-1/2">
+                            <span class="text-sm">Date Ended</span>
+                            <input type="date" id="dateEnded" class="mt-1 block w-full p-2 rounded input-style">
+                        </label>
+                    </div>
+
+                    <!-- Status -->
+                    <label class="block">
+                        <span class="text-sm">Status</span>
+                        <select id="status" required class="mt-1 block w-full p-2 rounded input-style">
+                            <option value="To Read">To Read</option>
+                            <option value="Reading">Reading</option>
+                            <option value="Finished">Finished</option>
+                        </select>
+                    </label>
+                    
+                    <button type="submit" class="w-full mt-4 p-3 rounded-lg font-bold neon-button" id="submitButton">
+                        Save Book Data
+                    </button>
+                    <button type="button" onclick="clearForm()" class="w-full p-3 rounded-lg font-bold bg-gray-600 hover:bg-gray-500 text-gray-200">
+                        Reset Form
+                    </button>
+                </form>
+
+                <!-- BULK INSERTION SECTION -->
+                <h2 class="text-2xl neon-text-blue mt-8 mb-4 border-b pb-2 border-gray-700">Bulk Time Log Input (Librarian Output)</h2>
+                <div class="space-y-4">
+                    <p class="text-xs text-gray-400">Paste a single recommendation block from the **Doc's Digital Librarian** above.</p>
+                    <textarea id="bulkData" rows="8" placeholder="Example:
+**Title**: Zero Trust Networks
+**Author**: Evan Gilman
+**Summary**: Covers implementing the Zero Trust security model...
+**Relevance**: Highly relevant for modern security architectures."
+                        class="mt-1 block w-full p-2 rounded input-style"></textarea>
+                    
+                    <button onclick="bulkInsertBooks()" class="w-full p-3 rounded-lg font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition duration-200">
+                        Execute Bulk Insert
+                    </button>
+                    <div id="bulkMessage" class="mt-2 text-sm text-center font-bold"></div>
+                </div>
+                
+                <!-- NEW: IMPORT/EXPORT SECTION -->
+                <h2 class="text-2xl neon-text-blue mt-8 mb-4 border-b pb-2 border-gray-700">Data Chronometer (Import/Export)</h2>
+                <div class="flex space-x-2">
+                    <button onclick="exportToJson()" class="flex-1 p-3 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition duration-200">
+                        Export to JSON
+                    </button>
+                    <!-- Hidden File Input for Import, triggered by the button -->
+                    <input type="file" id="importFile" accept="application/json" onchange="importFromJson(event)" style="display: none;">
+                    <button onclick="document.getElementById('importFile').click()" class="flex-1 p-3 rounded-lg font-bold bg-pink-600 hover:bg-pink-500 text-white shadow-md transition duration-200">
+                        Import from JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- COLUMN 2: BOOK LISTING & CONTROLS -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- CONTROLS -->
+                <div class="p-4 rounded-xl bg-gray-800/80 shadow-2xl">
+                    <h2 class="text-xl neon-text-blue mb-3">Library Flux Controls</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Search -->
+                        <input type="text" id="searchTitle" oninput="applyFiltersAndSort()" placeholder="Search Title..." class="p-2 rounded input-style md:col-span-3">
+                        
+                        <!-- Filter - Topics now dynamic -->
+                        <select id="filterTopic" onchange="applyFiltersAndSort()" class="p-2 rounded input-style">
+                            <option value="">Filter by Topic (All)</option>
+                            <!-- Dynamic options populated by JS -->
+                        </select>
+
+                        <!-- Sort -->
+                        <select id="sortOrder" onchange="applyFiltersAndSort()" class="p-2 rounded input-style">
+                            <option value="title-asc">Sort by Title (A-Z)</option>
+                            <option value="title-desc">Sort by Title (Z-A)</option>
+                            <option value="status">Sort by Status</option>
+                        </select>
+
+                        <!-- Clear Filters -->
+                        <button onclick="clearFilters()" class="p-2 rounded-lg neon-button">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BOOK LIST -->
+                <div id="booksList" class="space-y-4 max-h-[60vh] overflow-y-auto p-4 rounded-xl bg-gray-800/80 shadow-2xl">
+                    <!-- Book cards will be injected here -->
+                    <p class="text-center text-gray-500">No books in the Temporal Shelf yet. Add one!</p>
+                </div>
+            </div>
+
+            <!-- COLUMN 3: GEMINI BOT -->
+            <div class="lg:col-span-3 p-6 rounded-xl bg-gray-800/80 shadow-2xl mt-8">
+                <h2 class="text-2xl neon-text-pink mb-4 border-b pb-2 border-gray-700">Doc's Digital Librarian (CS/Security/DevOps)</h2>
+                <p class="text-sm text-gray-400 mb-4">Ask for a technical book recommendation, e.g., "Best book for Kubernetes" or "Book on modern cryptography".</p>
+                
+                <div class="flex flex-col md:flex-row space-y-3 md:space-y-0 md:space-x-4">
+                    <input type="text" id="geminiPrompt" placeholder="Ask for a tech book recommendation..." class="p-3 rounded input-style flex-grow">
+                    <button onclick="getRecommendation()" class="p-3 rounded-lg font-bold neon-button w-full md:w-auto" id="geminiButton">
+                        Get Recommendation
+                    </button>
+                </div>
+
+                <div id="recommendationOutput" class="mt-4 p-4 min-h-24 bg-gray-900 rounded-lg border-2 border-gray-700 recommendation-output">
+                    <p id="recommendationText" class="text-gray-300">Recommendations will appear here.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript for Logic -->
+    <script>
+        // Global State and Constants
+        const LOCAL_STORAGE_KEY = 'bttf_temporal_shelf_books';
+        let books = [];
+
+        // Default book data (used when local storage is empty)
+        const defaultBooks = [
+            {
+                id: 'd001',
+                title: 'Designing Data-Intensive Applications',
+                description: 'A comprehensive guide to the systems that power modern data infrastructure, covering the trade-offs in different data storage and processing techniques. Essential reading for system architects and engineers.',
+                topic: 'Technology',
+                format: 'Physical',
+                location: 'Main Shelf',
+                dateStarted: '',
+                dateEnded: '',
+                pages: 616,
+                status: 'To Read',
+                timestamp: Date.now() - 3000
+            },
+            {
+                id: 'd002',
+                title: 'The Phoenix Project',
+                description: 'A novel about IT, DevOps, and helping your business win. It provides deep insight into the Three Ways of DevOps: Flow, Feedback, and Continual Learning, disguised as an engaging story.',
+                topic: 'DevOps',
+                format: 'Digital',
+                location: 'Kindle/PDF',
+                dateStarted: '2025-05-10',
+                dateEnded: '',
+                pages: 345,
+                status: 'Reading',
+                timestamp: Date.now() - 2000
+            },
+            {
+                id: 'd003',
+                title: 'Ghost in the Wires',
+                description: 'Kevin Mitnick\'s true story of being the world\'s most infamous hacker. It’s an autobiography that provides thrilling insight into social engineering and early network security flaws.',
+                topic: 'Security',
+                format: 'Physical',
+                location: 'Bedroom',
+                dateStarted: '2024-01-01',
+                dateEnded: '2024-02-15',
+                pages: 416,
+                status: 'Finished',
+                timestamp: Date.now() - 1000
+            }
+        ];
+        
+        // --- 1. LOCAL STORAGE & INITIAL LOAD ---
+
+        // Function to display temporary notification messages
+        function showNotification(message, color) {
+            const tempDiv = document.createElement('div');
+            tempDiv.textContent = message;
+            tempDiv.className = `fixed bottom-4 right-4 p-3 rounded-lg text-white font-bold shadow-lg z-50 transition-opacity duration-300`;
+            
+            if (color === 'green') tempDiv.style.backgroundColor = '#10b981'; // Tailwind emerald-500
+            if (color === 'yellow') tempDiv.style.backgroundColor = '#f59e0b'; // Tailwind amber-500
+            if (color === 'red') tempDiv.style.backgroundColor = '#ef4444'; // Tailwind red-500
+            
+            document.body.appendChild(tempDiv);
+            
+            // Fade out and remove after 3 seconds
+            setTimeout(() => {
+                tempDiv.style.opacity = 0;
+                setTimeout(() => tempDiv.remove(), 300);
+            }, 3000);
+        }
+
+        // Function to dynamically populate topic datalist and filter dropdown
+        function populateTopicOptions() {
+            const allTopics = books.map(book => book.topic).filter(t => t); // Get all topics, filter out empty strings
+            const uniqueTopics = [...new Set(allTopics)].sort(); // Get unique and sort alphabetically
+
+            const dataList = document.getElementById('topicSuggestions');
+            const filterSelect = document.getElementById('filterTopic');
+            
+            // 1. Populate Datalist for input (editable topic)
+            dataList.innerHTML = ''; // Clear all options
+            uniqueTopics.forEach(topic => {
+                const option = document.createElement('option');
+                option.value = topic;
+                dataList.appendChild(option);
+            });
+            
+            // 2. Populate Filter Select (fixed options for filtering)
+            // Clear existing options (keep the default unselected option, which is the first one)
+            filterSelect.querySelectorAll('option:nth-child(n+2)').forEach(opt => opt.remove());
+            uniqueTopics.forEach(topic => {
+                const filterOption = new Option(topic, topic);
+                filterSelect.add(filterOption);
+            });
+        }
+
+
+        function loadBooks() {
+            const data = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (!data || JSON.parse(data).length === 0) {
+                // If local storage is empty, initialize with default books and save them
+                books = defaultBooks;
+                saveBooks(); // Save to localStorage for persistence
+            } else {
+                books = JSON.parse(data);
+            }
+            populateTopicOptions(); // Populate topics after loading
+            applyFiltersAndSort();
+        }
+
+        function saveBooks() {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(books));
+            populateTopicOptions(); // Populate topics after saving
+            applyFiltersAndSort();
+        }
+
+        // --- 2. CRUD OPERATIONS ---
+
+        function generateUniqueId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('bookId').value;
+            const newBook = {
+                id: id || generateUniqueId(),
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                topic: document.getElementById('topic').value, // Reads from the new input field
+                format: document.getElementById('format').value,
+                location: document.getElementById('location').value,
+                dateStarted: document.getElementById('dateStarted').value,
+                dateEnded: document.getElementById('dateEnded').value,
+                pages: parseInt(document.getElementById('pages').value) || 0,
+                status: document.getElementById('status').value,
+                timestamp: Date.now()
+            };
+
+            if (id) {
+                // Update existing book
+                const index = books.findIndex(b => b.id === id);
+                if (index !== -1) {
+                    books[index] = newBook;
+                }
+            } else {
+                // Add new book
+                books.push(newBook);
+            }
+
+            saveBooks();
+            clearForm();
+        });
+
+        function clearForm() {
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').value = '';
+            document.getElementById('submitButton').textContent = 'Save Book Data';
+        }
+
+        window.editBook = function(id) {
+            const book = books.find(b => b.id === id);
+            if (!book) return;
+
+            document.getElementById('bookId').value = book.id;
+            document.getElementById('title').value = book.title;
+            document.getElementById('description').value = book.description;
+            document.getElementById('topic').value = book.topic; // Set value for the input field
+            document.getElementById('format').value = book.format;
+            document.getElementById('location').value = book.location;
+            document.getElementById('dateStarted').value = book.dateStarted;
+            document.getElementById('dateEnded').value = book.dateEnded;
+            document.getElementById('pages').value = book.pages;
+            document.getElementById('status').value = book.status;
+
+            document.getElementById('submitButton').textContent = 'Update Book Data';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.deleteBook = function(id) {
+            books = books.filter(b => b.id !== id);
+            saveBooks();
+        }
+        
+        // --- 2.1 UPDATED BULK INSERT OPERATION (No URL extraction) ---
+        window.bulkInsertBooks = function() {
+            const bulkDataText = document.getElementById('bulkData').value.trim();
+            const messageDiv = document.getElementById('bulkMessage');
+            messageDiv.textContent = '';
+            
+            if (!bulkDataText) {
+                messageDiv.innerHTML = '<span class="text-yellow-500">Input field is empty. Paste data to proceed.</span>';
+                return;
+            }
+
+            // Regex to extract Title and Summary. We look for 'Summary' up until 'Relevance' or end of string.
+            const regex = /\*\*Title\*\*:\s*(.*?)\n[\s\S]*?\*\*Summary\*\*:\s*([\s\S]*?)(?=\*\*Relevance\*\*|$)/s;
+
+            // Only processes the first match
+            let matches = regex.exec(bulkDataText);
+            
+            if (!matches) {
+                 messageDiv.innerHTML = `<span class="text-red-500">Parsing failed. Please ensure the data matches the structured format exactly (Title and Summary are required).</span>`;
+                 return;
+            }
+
+            const newBooks = [];
+            let successfulInserts = 0;
+            
+            const title = matches[1] ? matches[1].trim() : 'Unknown Title';
+            let description = matches[2] ? matches[2].trim() : 'No summary provided.';
+            // Clean up newlines/extra spaces in description that came from multi-line extraction
+            description = description.replace(/\s+/g, ' ').trim();
+            
+            if (title && description) {
+                const newBook = {
+                    id: generateUniqueId(),
+                    title: title,
+                    description: description,
+                    // Default values for fields not provided in Librarian output
+                    topic: 'Technology', // Default to Technology since the librarian is tech-focused
+                    format: 'Digital',
+                    location: 'External Recommendation',
+                    dateStarted: '',
+                    dateEnded: '',
+                    pages: 0,
+                    status: 'To Read',
+                    timestamp: Date.now()
+                };
+
+                newBooks.push(newBook);
+                successfulInserts++;
+            }
+            
+            if (newBooks.length > 0) {
+                books.push(...newBooks);
+                saveBooks();
+                document.getElementById('bulkData').value = ''; // Clear input on success
+                messageDiv.innerHTML = `<span class="text-green-400">Success! ${successfulInserts} record(s) parsed and inserted into the timeline.</span>`;
+            } else {
+                 messageDiv.innerHTML = `<span class="text-red-500">Failed to extract required fields (Title, Summary).</span>`;
+            }
+        }
+        
+        // --- 2.2 IMPORT/EXPORT OPERATIONS ---
+
+        window.exportToJson = function() {
+            if (books.length === 0) {
+                showNotification('The Temporal Shelf is empty. Nothing to export.', 'yellow');
+                return;
+            }
+            
+            const dataStr = JSON.stringify(books, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            // Create a temporary link element for download
+            const tempLink = document.createElement('a');
+            tempLink.href = URL.createObjectURL(dataBlob);
+            tempLink.download = `TemporalShelf_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            
+            // Append to body, click, and remove
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            document.body.removeChild(tempLink);
+
+            showNotification(`Exported ${books.length} books to JSON!`, 'green');
+        }
+
+        window.importFromJson = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    if (!Array.isArray(importedData)) {
+                        throw new Error("File content is not a valid list of books (expected an array).");
+                    }
+                    
+                    // Simple validation: check if a basic book property exists
+                    const isValid = importedData.length === 0 || (
+                        typeof importedData[0] === 'object' &&
+                        importedData[0] !== null &&
+                        'title' in importedData[0] && 
+                        'status' in importedData[0]
+                    );
+
+                    if (!isValid) {
+                        throw new Error("Data structure mismatch. Please ensure the JSON contains valid book objects.");
+                    }
+                    
+                    // Replace current books with imported data
+                    books = importedData;
+                    saveBooks(); // This saves to localStorage and triggers rendering/topic population
+                    
+                    // Reset the file input so the same file can be imported again if needed
+                    event.target.value = '';
+                    
+                    showNotification(`Successfully imported ${importedData.length} books!`, 'green');
+
+                } catch (error) {
+                    console.error("Import error:", error);
+                    showNotification(`Import failed: ${error.message || 'Invalid JSON file.'}`, 'red');
+                    // Reset the file input on error too
+                    event.target.value = ''; 
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 3. FILTERING, SORTING, AND RENDERING ---
+
+        window.clearFilters = function() {
+            document.getElementById('searchTitle').value = '';
+            document.getElementById('filterTopic').value = '';
+            document.getElementById('sortOrder').value = 'title-asc';
+            applyFiltersAndSort();
+        }
+
+        window.applyFiltersAndSort = function() {
+            let filteredBooks = [...books];
+            const searchTitle = document.getElementById('searchTitle').value.toLowerCase();
+            const filterTopic = document.getElementById('filterTopic').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            // 1. Filter by Title Search
+            if (searchTitle) {
+                filteredBooks = filteredBooks.filter(book => 
+                    book.title.toLowerCase().includes(searchTitle)
+                );
+            }
+
+            // 2. Filter by Topic
+            if (filterTopic) {
+                filteredBooks = filteredBooks.filter(book => 
+                    book.topic === filterTopic
+                );
+            }
+
+            // 3. Sort
+            filteredBooks.sort((a, b) => {
+                if (sortOrder === 'title-asc') {
+                    return a.title.localeCompare(b.title);
+                } else if (sortOrder === 'title-desc') {
+                    return b.title.localeCompare(a.title);
+                } else if (sortOrder === 'status') {
+                    const statusOrder = { 'Reading': 1, 'To Read': 2, 'Finished': 3 };
+                    return statusOrder[a.status] - statusOrder[b.status];
+                }
+                return 0;
+            });
+
+            renderBooks(filteredBooks);
+        }
+
+        function renderBooks(bookList) {
+            const listContainer = document.getElementById('booksList');
+            listContainer.innerHTML = '';
+
+            if (bookList.length === 0) {
+                listContainer.innerHTML = '<p class="text-center text-gray-500 py-8">No matching entries found.</p>';
+                return;
+            }
+
+            bookList.forEach(book => {
+                const statusClass = `status-${book.status.toLowerCase().replace(' ', '-')}`;
+                
+                const pagesInfo = book.pages ? `${book.pages} pages` : 'N/A';
+                const dateInfo = book.dateStarted ? 
+                    `Started: ${book.dateStarted} | Ended: ${book.dateEnded || 'N/A'}` :
+                    'Not yet started';
+                
+                // Title is now always a plain H3 element
+                const titleHtml = `<h3 class="text-xl font-bold neon-text-blue">${book.title}</h3>`;
+
+
+                const cardHtml = `
+                    <div class="book-card p-4 rounded-lg shadow-xl bg-gray-900/90 border border-gray-700 hover:border-blue-400 transition duration-300 cursor-default" id="book-card-${book.id}">
+                        <div class="flex justify-between items-start mb-2">
+                            ${titleHtml}
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full text-white ${statusClass}">
+                                ${book.status}
+                            </span>
+                        </div>
+                        
+                        <!-- Description/Synopsis hidden until hover -->
+                        <div class="book-description">
+                            <p class="text-sm text-gray-300">${book.description || 'No synopsis provided.'}</p>
+                        </div>
+                        
+                        <div class="text-xs text-gray-400 space-y-1 mt-3">
+                            <p><strong>Topic:</strong> <span class="text-white">${book.topic}</span> | <strong>Format:</strong> <span class="text-white">${book.format}</span></p>
+                            <p><strong>Location:</strong> <span class="text-white">${book.location || 'N/A'}</span> | <strong>Pages:</strong> <span class="text-white">${pagesInfo}</span></p>
+                            <p><strong>Timeline:</strong> <span class="text-white">${dateInfo}</span></p>
+                        </div>
+
+                        <div class="mt-4 flex space-x-2">
+                            <!-- LLM-powered analysis button -->
+                            <button onclick="analyzeBook('${book.id}')" class="flex-1 py-1 px-3 text-sm rounded bg-indigo-700 hover:bg-indigo-600 transition duration-200 text-white font-medium shadow-md hover:shadow-lg shadow-indigo-500/50" id="analyze-btn-${book.id}">
+                                ✨ Key Concepts
+                            </button>
+                            
+                            <button onclick="editBook('${book.id}')" class="flex-1 py-1 px-3 text-sm rounded bg-amber-600 hover:bg-amber-500 transition duration-200">
+                                Edit (Recalibrate)
+                            </button>
+                            <button onclick="deleteBook('${book.id}')" class="flex-1 py-1 px-3 text-sm rounded bg-red-700 hover:bg-red-600 transition duration-200">
+                                Delete (Erase)
+                            </button>
+                        </div>
+
+                        <!-- Dynamic Analysis Output Area -->
+                        <div id="analysis-output-${book.id}" class="mt-4 p-3 bg-gray-800 rounded text-xs hidden border border-indigo-700">
+                            <!-- Results loaded here by analyzeBook() -->
+                        </div>
+                    </div>
+                `;
+                listContainer.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+
+        // --- 4. GEMINI API INTEGRATION ---
+
+        // Helper function for exponential backoff retry on fetch
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error(`API Error: ${response.statusText}`, { retry: true });
+                        }
+                        return response;
+                    }
+                    return response;
+                } catch (error) {
+                    if (error.retry && i < maxRetries - 1) {
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                        console.log(`Retry attempt ${i + 1} after ${delay}ms...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+            throw new Error("Fetch failed after all retries.");
+        }
+
+        /**
+         * Generic function to call the Gemini API for text generation.
+         */
+        async function callGeminiAPI(systemPrompt, userQuery, useSearchGrounding, maxRetries = 5) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const tools = useSearchGrounding ? [{ "google_search": {} }] : [];
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: tools,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            let result = null;
+            
+            // Retry loop for receiving content from the API
+            for (let i = 0; i < maxRetries; i++) {
+                
+                if (i > 0) {
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 500;
+                    console.warn(`Content retry ${i} failed. Waiting ${delay}ms before next attempt.`);
+                    await new Promise(resolve => setTimeout(resolve, delay)); 
+                }
+                
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const bodyText = await response.text();
+                
+                if (bodyText.trim()) {
+                    try {
+                        result = JSON.parse(bodyText);
+                        const text = result.candidates?.[0]?.content?.parts?.[0]?.text; 
+                        
+                        if (text && text.trim().length > 0) {
+                            return result; // Success! Return the full result object
+                        } else if (i === maxRetries - 1) {
+                             throw new Error("The LLM returned an empty content body.");
+                        }
+                        // If text is empty, continue retrying
+                    } catch (e) {
+                         throw new Error(`Failed to parse API response: ${e.message}`);
+                    }
+                } else if (i === maxRetries - 1) {
+                    throw new Error("The API repeatedly returned an empty data signal.");
+                }
+            }
+            throw new Error("API call failed after all content retries.");
+        }
+
+        // 4a. Book Analysis (Key Concepts)
+        window.analyzeBook = async function(id) {
+            const book = books.find(b => b.id === id);
+            if (!book) return;
+
+            const button = document.getElementById(`analyze-btn-${book.id}`);
+            const outputDiv = document.getElementById(`analysis-output-${book.id}`);
+
+            // Set UI to loading state
+            const originalText = button.textContent;
+            button.textContent = 'Analyzing...';
+            button.disabled = true;
+            outputDiv.innerHTML = '<div class="text-center py-1"><div class="animate-spin h-4 w-4 border-2 border-indigo-300 border-t-transparent mx-auto rounded-full"></div><p class="mt-1 text-indigo-300">Calculating Concepts...</p></div>';
+            outputDiv.classList.remove('hidden');
+
+            try {
+                const systemPrompt = `You are a specialized content analyzer. Given a book title and description, extract 5 most critical key concepts/themes as a bulleted list. Then, provide a single, short paragraph (max 3 sentences) summary of the book. Format your entire output using Markdown.`;
+                
+                const userQuery = `Book Title: "${book.title}". Book Description/Synopsis: "${book.description || 'No detailed synopsis available. Use the title to infer content.'}"`;
+
+                // Use Google Search grounding since the description might be sparse, and the model needs to lookup the book
+                const result = await callGeminiAPI(systemPrompt, userQuery, true); 
+                
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text; 
+                
+                if (text) {
+                    // Render the result
+                    outputDiv.innerHTML = `
+                        <h4 class="text-sm font-semibold text-indigo-300 mb-1">Analysis Report:</h4>
+                        <div class="recommendation-output text-gray-400">
+                            ${text}
+                        </div>
+                    `;
+                } else {
+                    outputDiv.innerHTML = `<p class="text-red-400">Analysis failed to generate content.</p>`;
+                }
+
+            } catch (error) {
+                console.error("Analysis failed:", error);
+                outputDiv.innerHTML = `<p class="text-red-400">Analysis failed: ${error.message}</p>`;
+            } finally {
+                // Reset UI state
+                button.textContent = originalText;
+                button.disabled = false;
+            }
+        }
+
+
+        // 4b. Recommendation
+        window.getRecommendation = async function() {
+            const promptInput = document.getElementById('geminiPrompt');
+            const outputDiv = document.getElementById('recommendationText');
+            const button = document.getElementById('geminiButton');
+            const userPrompt = promptInput.value.trim();
+
+            if (!userPrompt) {
+                outputDiv.innerHTML = '<span class="text-yellow-500">Please enter a query for Doc!</span>';
+                return;
+            }
+
+            // Set UI to loading state
+            const originalText = button.textContent;
+            button.textContent = 'Calculating Trajectory...';
+            button.disabled = true;
+            outputDiv.innerHTML = '<div class="text-center py-4"><div class="animate-spin h-6 w-6 border-4 border-neon-pink border-t-transparent mx-auto rounded-full"></div><p class="mt-2 text-neon-pink">Consulting the Timeline...</p></div>';
+
+            try {
+                const systemPrompt = `You are 'Doc's Digital Librarian', a specialized AI recommending advanced technical books primarily in Computer Science, Cyber Security, and DevOps. Base your recommendations on the user's explicit request, including the requested quantity. Respond using clear, formatted Markdown text with a heading for the recommendation, followed by bolded fields for Title, Author, Summary, and Relevance. Do NOT include Book URLs. Do NOT use JSON or any structured format, use plain text/markdown only.`;
+                
+                // Call shared API utility, using search grounding
+                const result = await callGeminiAPI(systemPrompt, userPrompt, true); 
+                
+                const candidate = result.candidates?.[0];
+                const text = candidate?.content?.parts?.[0]?.text; 
+
+                let recommendationText = "Temporal anomaly detected: Could not retrieve a recommendation.";
+                let sourcesHtml = '';
+
+                if (text) { 
+                    recommendationText = text; 
+                    
+                    // Extract and display grounding sources (remains the same)
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        const sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                        
+                        if (sources.length > 0) {
+                            sourcesHtml = '<p class="text-xs text-gray-500 mt-4 border-t border-gray-700 pt-2">Sources:</p><ul class="list-disc list-inside text-xs text-gray-500 space-y-1">';
+                            sources.slice(0, 3).forEach(source => {
+                                const linkText = source.title;
+                                sourcesHtml += `<li><a href="${source.uri}" target="_blank" class="hover:text-neon-pink transition duration-200">${linkText}</a></li>`;
+                            });
+                            sourcesHtml += '</ul>';
+                        }
+                    }
+                } else if (result.error) {
+                    recommendationText = `Error: ${result.error.message || "Unknown API error"}`;
+                } else {
+                    recommendationText = 'Temporal anomaly detected: The Librarian returned an empty scroll. Please ensure your query is specific.';
+                }
+
+                // Render the final output
+                outputDiv.innerHTML = `
+                    <div class="text-gray-300">
+                        ${recommendationText}
+                    </div>
+                    ${sourcesHtml}
+                `;
+
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                outputDiv.innerHTML = `<p class="text-red-500">Critical Time Delay: Failed to connect to the Library Chronometer. (${error.message || 'Network error'})</p>`;
+            } finally {
+                // Reset UI state
+                button.textContent = originalText;
+                button.disabled = false;
+            }
+        }
+        
+        // --- 5. INITIALIZATION ---
+        window.onload = loadBooks;
+
+    </script>
+</body>
+</html>
+

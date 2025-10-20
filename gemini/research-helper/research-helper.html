@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cyber-Deck // Bookmark Matrix</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Removed external link tag for font to resolve MIME type error -->
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght{400;700}&family=Inter:wght{400;600;800}&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;600;800&display=swap');
 
         /* Custom Neon Styling */
         :root {
@@ -109,7 +108,7 @@
         <h1 class="text-3xl sm:text-4xl font-bold uppercase text-green-400 tracking-widest" style="font-family: 'Orbitron', sans-serif; text-shadow: 0 0 5px #39ff14;">
             :: NEURAL NET BOOKMARK DECK ::
         </h1>
-        <p class="text-sm text-cyan-400 mt-2">v.1.4 - Protocol Active</p>
+        <p class="text-sm text-cyan-400 mt-2">v.1.5 - Protocol Active</p>
     </header>
 
     <div id="message-box" class="fixed top-0 left-1/2 -translate-x-1/2 mt-4 p-3 rounded-md z-50 text-center transition-opacity duration-300 opacity-0" style="min-width: 200px;"></div>
@@ -272,6 +271,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
         // --- Global Variables & Constants ---
         let bookmarks = []; 
         const STORAGE_KEY = 'cyberpunk_bookmarks';
+        const MAX_TOKENS = 10000; // New requested token limit
 
         // Chat State Management
         let chatState = {
@@ -282,7 +282,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
         // LLM API configuration (MUST remain empty string)
         const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
 
         // --- Utility Functions ---
 
@@ -466,6 +466,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                             <a href="${b.url}" target="_blank" class="text-lg font-semibold text-green-400 hover:text-pink-500 block leading-tight" style="font-family: 'Orbitron', sans-serif;">
                                 ${b.name}
                             </a>
+                            <p class="text-xs text-gray-400 mt-1 break-all">${b.url}</p>
                             <div class="flex space-x-2">
                                 <!-- EDIT BUTTON -->
                                 <button onclick="openEditModal('${b.name}', '${b.url}', '${b.topic}', '${safeDescription}')" class="text-cyan-500 hover:text-cyan-300 p-1 transition duration-150 rounded-full" title="Edit Link">
@@ -619,7 +620,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                         if (addedCount > 0 || skippedCount > 0) {
                              let message = `${addedCount} new links imported and merged.`;
                              if (skippedCount > 0) {
-                                message += ` (${skippedCount} duplicates skipped.)`;
+                                creepssage += ` (${skippedCount} duplicates skipped.)`;
                              }
                              showMessage(message, 'success');
                              populateTopicFilter(); 
@@ -717,22 +718,41 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
         // --- GEMINI CHATBOT FUNCTIONS ---
 
         /**
-         * Executes the Gemini API call with exponential backoff.
+         * Executes the Gemini API call with exponential backoff and retry logic 
+         * for transient failures, especially rate limit (429) errors.
          */
-        async function fetchWithBackoff(url, options, retries = 3) {
+        async function fetchWithBackoff(url, options, retries = 5) { // Increased retries to 5 for better resilience
             for (let i = 0; i < retries; i++) {
                 try {
                     const response = await fetch(url, options);
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
+                    
+                    if (response.status === 429) {
+                        if (i < retries - 1) {
+                            // Exponential backoff with jitter
+                            const delay = Math.pow(2, i) * 1000 + (Math.random() * 1000); 
+                            console.warn(`[API] Rate limit hit (429). Retrying in ${delay.toFixed(0)}ms... (Attempt ${i + 2}/${retries})`);
+                            showMessage(`SYSTEM WARNING: Rate Limit hit. Retrying API query... (Attempt ${i + 2}/${retries})`, 'error');
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue; // Skip to next iteration (retry)
+                        } else {
+                            // Last attempt failed with 429
+                            throw new Error("Final API Retry Failed: Quota or Rate Limit Exceeded.");
+                        }
                     }
-                    return response;
+
+                    if (!response.ok) {
+                        // Throw for any other non-2xx status code (e.g., 400, 500)
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    
+                    return response; // Successful response
                 } catch (error) {
                     if (i < retries - 1) {
-                        const delay = Math.pow(2, i) * 1000;
+                        const delay = Math.pow(2, i) * 1000; // Only retry on network/unknown errors with backoff
+                        console.error(`[API] Attempt ${i + 1} failed (Network/Other Error). Retrying in ${delay.toFixed(0)}ms...`, error.message);
                         await new Promise(resolve => setTimeout(resolve, delay));
                     } else {
-                        throw error;
+                        throw error; // Throw after all retries fail
                     }
                 }
             }
@@ -753,7 +773,11 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             const payload = {
                 contents: [{ parts: [{ text: prompt }] }],
                 // Use a strict system instruction to get a clean description
-                systemInstruction: { parts: [{ text: "You are a professional summarization AI. You must respond with only the generated description text, no preamble or explanation. Keep the response under 15 words." }] }
+                systemInstruction: { parts: [{ text: "You are a professional summarization AI. You must respond with only the generated description text, no preamble or explanation. Keep the response under 15 words." }] },
+                // *** ADDED: Max token limit set to 10000 ***
+                generationConfig: {
+                    maxOutputTokens: MAX_TOKENS 
+                }
             };
 
             try {
@@ -855,6 +879,10 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
                 tools: [{ "google_search": {} }],
+                // *** ADDED: Max token limit set to 10000 ***
+                generationConfig: {
+                    maxOutputTokens: MAX_TOKENS 
+                }
             };
             
             if (systemInstruction) {
@@ -871,6 +899,8 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                 const result = await response.json();
                 const candidate = result.candidates?.[0];
                 let generatedText = "ERROR: No response received.";
+                // *** ADDED: Token Info Extraction ***
+                let tokenInfo = result.usageMetadata || null;
 
                 if (candidate && candidate.content?.parts?.[0]?.text) {
                     generatedText = candidate.content.parts[0].text;
@@ -881,10 +911,26 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                 if (loading) loading.remove();
 
                 const responseColor = botKey === 'cybersec' ? 'text-green-500' : 'text-pink-500';
+                
+                // *** ADDED: Token Counter Display ***
+                let tokenDisplay = '';
+                if (tokenInfo) {
+                    const input = tokenInfo.promptTokenCount || 0;
+                    const output = tokenInfo.candidatesTokenCount || 0;
+                    const total = tokenInfo.totalTokenCount || 0;
+
+                    tokenDisplay = `
+                        <div class="text-xs text-gray-500 italic mt-2 p-1 border-t border-gray-700">
+                            :: TOKEN METRICS :: Input: ${input} | Output: ${output} | Total: ${total} (Max set to ${MAX_TOKENS})
+                        </div>
+                    `;
+                }
+
                 const geminiMessage = `
                     <div class="p-2 rounded-md mb-2">
                         <strong class="${responseColor}">BOT &gt;</strong>
                         <div class="gemini-response mt-1">${generatedText}</div>
+                        ${tokenDisplay}
                     </div>
                 `;
                 outputDiv.innerHTML += geminiMessage;

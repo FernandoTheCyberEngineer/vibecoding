@@ -13,6 +13,7 @@
             --neon-green: #39ff14;
             --neon-pink: #ff1493;
             --neon-blue: #00ffff;
+            --neon-yellow: #FFFF00; /* New color for Harvester */
         }
 
         body {
@@ -44,9 +45,9 @@
         }
         
         .cyber-select {
-            -webkit-appearance: none; /* Remove default arrow in Chrome/Safari */
-            -moz-appearance: none; /* Remove default arrow in Firefox */
-            appearance: none; /* Remove default arrow */
+            -webkit-appearance: none; 
+            -moz-appearance: none; 
+            appearance: none; 
             background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="%2339ff14"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>');
             background-repeat: no-repeat;
             background-position: right 0.7em top 50%;
@@ -83,12 +84,14 @@
         /* Chat Tab Styling - Optimized for mobile */
         .chat-tab {
             font-family: 'Orbitron', sans-serif;
-            padding: 8px 12px; /* Reduced padding for mobile fit */
+            padding: 8px 8px; /* Further reduced padding for three tabs */
             cursor: pointer;
             border-bottom: 3px solid transparent;
             color: #ccc;
             transition: all 0.2s ease;
-            font-size: 0.875rem; /* text-sm */
+            font-size: 0.8rem; /* text-xs equivalent */
+            flex-grow: 1; /* Make tabs distribute space evenly */
+            text-align: center;
         }
 
         .chat-tab.active {
@@ -97,8 +100,12 @@
             font-weight: 700;
             text-shadow: 0 0 5px var(--neon-blue);
         }
-
-        /* Enforce stacking of main columns on all small screens using Tailwind utility: grid-cols-1 */
+        
+        /* Custom class for the collapsible section transition */
+        .collapsible-content {
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+        }
+        
     </style>
 </head>
 <body class="bg-gray-900 min-h-screen p-4 lg:p-8">
@@ -108,97 +115,156 @@
         <h1 class="text-3xl sm:text-4xl font-bold uppercase text-green-400 tracking-widest" style="font-family: 'Orbitron', sans-serif; text-shadow: 0 0 5px #39ff14;">
             :: NEURAL NET BOOKMARK DECK ::
         </h1>
-        <p class="text-sm text-cyan-400 mt-2">v.1.5 - Protocol Active</p>
+        <p class="text-sm text-cyan-400 mt-2">v.1.8 - Protocol Active</p>
     </header>
 
     <div id="message-box" class="fixed top-0 left-1/2 -translate-x-1/2 mt-4 p-3 rounded-md z-50 text-center transition-opacity duration-300 opacity-0" style="min-width: 200px;"></div>
 
-    <!-- Main Content Grid: Stacks on mobile (grid-cols-1) and expands to 3 columns on large screens (lg:grid-cols-3) -->
+    <!-- Main Content Grid: Stacks on mobile, expands to 3 columns on large screens (lg:grid-cols-3) -->
     <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- NEW CONTAINER: Left 2/3 Section (lg:col-span-2) - Uses a grid to stack components -->
+        <div class="lg:col-span-2 grid grid-cols-1 gap-6">
 
-        <!-- Column 1: Input & Import/Export -->
-        <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
-            <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-pink-500" style="font-family: 'Orbitron', sans-serif;">// Data Input Protocol</h2>
+            <!-- Row 1 (TOP): Bookmark Directory -->
+            <section class="p-4 rounded-lg cyber-panel">
+                <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-green-400" style="font-family: 'Orbitron', sans-serif;">// Bookmark Directory</h2>
 
-            <!-- Single Bookmark Input -->
-            <div class="mb-6">
-                <h3 class="text-lg font-semibold mb-2 text-cyan-400">Insert Single Link</h3>
-                <form id="single-add-form" class="space-y-3">
-                    <input type="text" id="name" placeholder="Site Name (e.g., Gemini Docs)" class="cyber-input w-full rounded-sm" required>
-                    <input type="url" id="url" placeholder="URL (e.g., https://ai.google.dev)" class="cyber-input w-full rounded-sm" required>
-                    <input type="text" id="topic" placeholder="Topic (e.g., AI, Dev)" class="cyber-input w-full rounded-sm" required>
+                <!-- Controls: Stacks on mobile, row on tablet/desktop -->
+                <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                    <input type="text" id="filter-text" oninput="renderBookmarks()" placeholder="Search Name or URL" class="cyber-input flex-grow rounded-sm">
                     
-                    <!-- Description Input with Gemini Autogenerate Feature -->
-                    <div class="flex gap-2">
-                        <input type="text" id="description" placeholder="Brief Site Description (Optional)" class="cyber-input w-full rounded-sm">
-                        <button type="button" onclick="handleDescriptionGeneration()" id="generate-desc-btn" class="cyber-button px-3 w-auto bg-pink-600 text-sm disabled:opacity-50" style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">GENERATE</button>
+                    <select id="filter-topic" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
+                        <option value="">All Topics</option>
+                        <!-- Topics populated by JS -->
+                    </select>
+
+                    <select id="sort-order" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
+                        <option value="asc">Sort Name (A-Z)</option>
+                        <option value="desc">Sort Name (Z-A)</option>
+                    </select>
+                </div>
+                
+                <!-- NEW: Topic Analysis Protocol -->
+                <div class="p-3 mb-4 rounded-md border border-pink-500 bg-gray-800/50">
+                    <h3 class="text-lg font-semibold mb-2 text-pink-400 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13.5M10 21l-7-3V7l7 3v11zm0 0l7-3m-7 3v-11m7 11V6m0 0l-7 3"></path></svg>
+                        :: ✨ Topic Insight & Planning ✨ ::
+                    </h3>
+                    <div class="flex flex-col sm:flex-row gap-3 items-stretch">
+                        <select id="analysis-topic-select" onchange="handleAnalysisTopicChange()" class="cyber-input cyber-select flex-grow rounded-sm bg-black border-pink-500">
+                            <option value="" disabled selected>Select a Topic to Analyze...</option>
+                            <!-- Topics populated by JS -->
+                        </select>
+                        <button onclick="handleTopicAnalysis()" id="analyze-topic-btn" class="cyber-button px-6 bg-pink-600 text-sm disabled:opacity-50" style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">ANALYZE</button>
                     </div>
 
-                    <button type="submit" class="cyber-button w-full rounded-sm">ADD LINK &gt;</button>
-                </form>
-            </div>
-
-            <!-- Multiple Bookmark Input -->
-            <div class="mb-6">
-                <h3 class="text-lg font-semibold mb-2 text-cyan-400">Bulk Data Entry (Name | URL | Topic | Description)</h3>
-                <textarea id="bulk-input" rows="4" placeholder="Gemini | https://ai.google.dev | AI | AI development resources
-GitHub | https://github.com | Code | Repository hosting and version control" class="cyber-textarea w-full rounded-sm"></textarea>
-                <button onclick="addMultipleBookmarks()" class="cyber-button w-full rounded-sm bg-blue-500" style="--neon-green: #00ffff; box-shadow: 0 0 8px #00ffff;">PROCESS BULK DATA &gt;</button>
-            </div>
-
-            <!-- Import/Export -->
-            <div class="mt-8 border-t border-gray-700 pt-4">
-                <h3 class="text-lg font-semibold mb-2 text-pink-500">I/O Operations</h3>
-                <div class="flex flex-col space-y-2">
-                    <button onclick="exportBookmarksData()" class="cyber-button bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">EXPORT BOOKMARKS (JSON) &gt;</button>
-                    <label for="import-file" class="cyber-button text-center bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">
-                        IMPORT BOOKMARKS (JSON)
-                    </label>
-                    <input type="file" id="import-file" accept=".json" onchange="handleImportJson(event)" class="hidden">
+                    <div id="analysis-output" class="mt-3 text-sm min-h-[50px] max-h-48 overflow-y-auto pr-2 hidden p-2 bg-black border border-pink-700">
+                        <!-- Analysis results displayed here -->
+                    </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- Column 2: Bookmark List & Filter -->
-        <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
-            <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-green-400" style="font-family: 'Orbitron', sans-serif;">// Bookmark Directory</h2>
+                <!-- Bookmark List - Responsive grid: 1 column on mobile, 2 columns on medium/larger screens -->
+                <div id="bookmark-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[40vh] overflow-y-auto pr-2">
+                    <!-- Bookmarks will be injected here -->
+                    <p class="text-gray-500">Initializing deck...</p>
+                </div>
+            </section>
 
-            <!-- Controls: Stacks on mobile, row on tablet/desktop -->
-            <div class="flex flex-col sm:flex-row gap-3 mb-4">
-                <input type="text" id="filter-text" oninput="renderBookmarks()" placeholder="Search Name or URL" class="cyber-input flex-grow rounded-sm">
-                
-                <select id="filter-topic" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
-                    <option value="">All Topics</option>
-                    <!-- Topics populated by JS -->
-                </select>
+            <!-- Row 2 (BOTTOM): Data Input Protocol -->
+            <section class="p-4 rounded-lg cyber-panel">
+                <h2 class="text-xl sm:text-2xl font-bold mb-4 uppercase text-pink-500" style="font-family: 'Orbitron', sans-serif;">// Data Input Protocol</h2>
 
-                <select id="sort-order" onchange="renderBookmarks()" class="cyber-input cyber-select rounded-sm bg-black border-green-500">
-                    <option value="asc">Sort Name (A-Z)</option>
-                    <option value="desc">Sort Name (Z-A)</option>
-                </select>
-            </div>
+                <!-- Single Bookmark Input -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-2 text-cyan-400">Insert Single Link</h3>
+                    <form id="single-add-form" class="space-y-3">
+                        <input type="text" id="name" placeholder="Site Name (e.g., Gemini Docs)" class="cyber-input w-full rounded-sm" required>
+                        <input type="url" id="url" placeholder="URL (e.g., https://ai.google.dev)" class="cyber-input w-full rounded-sm" required>
+                        <input type="text" id="topic" placeholder="Topic (e.g., AI, Dev)" class="cyber-input w-full rounded-sm" required>
+                        
+                        <!-- Description Input with Gemini Autogenerate Feature -->
+                        <div class="flex gap-2">
+                            <input type="text" id="description" placeholder="Brief Site Description (Optional)" class="cyber-input w-full rounded-sm">
+                            <button type="button" onclick="handleDescriptionGeneration()" id="generate-desc-btn" class="cyber-button px-3 w-auto bg-pink-600 text-sm disabled:opacity-50" style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">✨ GENERATE</button>
+                        </div>
 
-            <!-- Bookmark List - Responsive grid: 1 column on mobile, 2 columns on medium/larger screens -->
-            <div id="bookmark-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto pr-2">
-                <!-- Bookmarks will be injected here -->
-                <p class="text-gray-500">Initializing deck...</p>
-            </div>
-        </section>
+                        <button type="submit" class="cyber-button w-full rounded-sm">ADD LINK &gt;</button>
+                    </form>
+                </div>
 
-        <!-- Column 3: Specialized Chatbots -->
+                <!-- Multiple Bookmark Input -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-2 text-cyan-400">Bulk Data Entry (Name | URL | Topic | Description)</h3>
+                    <textarea id="bulk-input" rows="4" placeholder="Gemini | https://ai.google.dev | AI | AI development resources
+GitHub | https://github.com | Code | Repository hosting and version control" class="cyber-textarea w-full rounded-sm"></textarea>
+                    <button onclick="addMultipleBookmarks()" class="cyber-button w-full rounded-sm bg-blue-500" style="--neon-green: #00ffff; box-shadow: 0 0 8px #00ffff;">PROCESS BULK DATA &gt;</button>
+                </div>
+
+                <!-- Import/Export -->
+                <div class="mt-8 border-t border-gray-700 pt-4">
+                    <h3 class="text-lg font-semibold mb-2 text-pink-500">I/O Operations</h3>
+                    <div class="flex flex-col space-y-2">
+                        <button onclick="exportBookmarksData()" class="cyber-button bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">EXPORT BOOKMARKS (JSON) &gt;</button>
+                        <label for="import-file" class="cyber-button text-center bg-gray-700 text-green-400" style="--neon-green: #39ff14; box-shadow: 0 0 5px #39ff14;">
+                            IMPORT BOOKMARKS (JSON)
+                        </label>
+                        <input type="file" id="import-file" accept=".json" onchange="handleImportJson(event)" class="hidden">
+                    </div>
+                </div>
+
+                <!-- Release Notes (COLLAPSIBLE SECTION) -->
+                <div class="mt-8 border-t border-gray-700 pt-4">
+                    <!-- Clickable Header with Icon to toggle collapse -->
+                    <button onclick="toggleReleaseNotes()" class="flex justify-between items-center w-full text-left text-lg font-semibold mb-2 text-green-400 hover:text-cyan-400 transition-colors duration-200" style="font-family: 'Orbitron', sans-serif;">
+                        :: RELEASE NOTES v1.8 ::
+                        <svg id="release-notes-icon" class="w-5 h-5 transition-transform duration-300 transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    
+                    <!-- Collapsible Content Container -->
+                    <div id="release-notes-content" class="collapsible-content max-h-0 overflow-hidden">
+                        <ul class="text-sm space-y-1 text-gray-300 list-disc list-inside pb-2">
+                            <li class="font-bold text-green-300">v1.8 - Advanced LLM Protocols (Current)</li>
+                            <ul class="ml-4 list-circle">
+                                <li>**New Protocol:** Added the **Data Harvester Protocol** (new chat tab) to scout the model for structured link suggestions using Gemini's JSON schema (no Google Search Grounding).</li>
+                                <li>**New Protocol:** Integrated the **Topic Insight & Planning** tool to analyze groupings of existing bookmarks and provide a summary, keywords, and essential resources.</li>
+                                <li>**UI/UX:** Added a third chat tab and adjusted tab spacing for enhanced mobile layout.</li>
+                            </ul>
+                            
+                            <li class="font-bold text-green-300 mt-2">v1.7 - Data Management & Structure</li>
+                            <ul class="ml-4 list-circle">
+                                <li>**I/O Operations:** Implemented full **Import and Export** functionality for the entire bookmark deck using JSON files.</li>
+                                <li>**Data Integrity:** Added **Edit Modal** allowing users to modify the Name, URL, Topic, and Description of existing links.</li>
+                                <li>**Filtering:** Enhanced the Bookmark Directory with robust text search, **topic filtering**, and sorting options.</li>
+                            </ul>
+                            
+                            <li class="font-bold text-green-300 mt-2">v1.6 - Core LLM Integration</li>
+                            <ul class="ml-4 list-circle">
+                                <li>**New Chatbot:** Introduced the **CyberSec Architect** specialized chatbot with a strict system instruction set for technical, IT, and security queries.</li>
+                                <li>**LLM Utility:** Added the **Description Generation** feature using the Gemini API to quickly summarize site content for single-link inputs.</li>
+                                <li>**Foundation:** Established the General Query Chatbot for open-ended knowledge retrieval and research.</li>
+                            </ul>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <!-- Column 3: Specialized Chatbots (Occupies right 1/3 section, vertically stacked) -->
         <section class="lg:col-span-1 p-4 rounded-lg cyber-panel">
             
-            <!-- Tab Controls -->
-            <div class="flex border-b border-gray-700 mb-4">
-                <button id="tab-general" class="chat-tab active" onclick="switchChatTab('general')">General Query (Gemini)</button>
+            <!-- Tab Controls - Adjusted spacing for 3 tabs -->
+            <div class="flex border-b border-gray-700 mb-4 divide-x divide-gray-700">
+                <button id="tab-general" class="chat-tab active" onclick="switchChatTab('general')">General Query</button>
                 <button id="tab-cybersec" class="chat-tab" onclick="switchChatTab('cybersec')">CyberSec Architect</button>
+                <button id="tab-harvester" class="chat-tab" onclick="switchChatTab('harvester')">Data Harvester ✨</button>
             </div>
 
             <h2 id="chat-title" class="text-xl sm:text-2xl font-bold mb-4 uppercase text-cyan-400" style="font-family: 'Orbitron', sans-serif;">// Gemini Data Stream</h2>
 
             <!-- Chat Content Container (General) -->
             <div id="chat-general" class="chat-content active-chat">
-                <div class="h-[40vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-cyan-500" style="box-shadow: 0 0 5px #00ffff;" id="chat-general-output">
+                <div class="min-h-[150px] max-h-[80vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-cyan-500" style="box-shadow: 0 0 5px #00ffff;" id="chat-general-output">
                     <div class="text-gray-500">
                         <p class="text-sm">STATUS: Awaiting Query. Use this channel for general research or knowledge retrieval.</p>
                     </div>
@@ -215,7 +281,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
             <!-- Chat Content Container (CyberSec) -->
             <div id="chat-cybersec" class="chat-content hidden">
-                <div class="h-[40vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-green-500" style="box-shadow: 0 0 5px #39ff14;" id="chat-cybersec-output">
+                <div class="min-h-[150px] max-h-[80vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-green-500" style="box-shadow: 0 0 5px #39ff14;" id="chat-cybersec-output">
                     <div class="text-gray-500">
                         <p class="text-sm">STATUS: Architect Ready. Use this channel for IT, Networking, or CyberSec queries only.</p>
                     </div>
@@ -230,6 +296,28 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                 </form>
             </div>
             
+            <!-- NEW: Chat Content Container (Data Harvester) -->
+            <div id="chat-harvester" class="chat-content hidden">
+                <div class="min-h-[150px] max-h-[80vh] bg-black p-3 rounded-md overflow-y-auto mb-4 border border-yellow-500" style="box-shadow: 0 0 5px var(--neon-yellow);" id="chat-harvester-output">
+                    <div class="text-gray-500">
+                        <p class="text-sm">STATUS: Harvester Online. Enter a topic (e.g., 'Modern JavaScript Frameworks') to find suggested links.</p>
+                    </div>
+                    <!-- This hidden div will store the raw JSON from the harvester for easy import -->
+                    <div id="harvester-raw-json" class="hidden"></div>
+                </div>
+                <!-- Harvester Input -->
+                <form id="harvester-form" class="space-y-3">
+                    <div class="flex gap-2 items-center">
+                        <input type="text" id="harvester-query" placeholder="Topic to scout (e.g., 'Learn Python')" class="cyber-input w-2/3 rounded-sm" required>
+                        <input type="number" id="harvester-count" value="5" min="1" max="20" class="cyber-input w-1/3 rounded-sm text-center" title="Number of sites to find">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" id="harvester-submit-btn" class="cyber-button flex-grow bg-yellow-500 text-black" style="--neon-green: var(--neon-yellow); box-shadow: 0 0 8px var(--neon-yellow);">SCOUT RESOURCES &gt;</button>
+                        <button type="button" onclick="injectHarvesterResults()" id="harvester-inject-btn" class="cyber-button px-3 bg-pink-500 disabled:opacity-50" disabled style="--neon-green: #ff1493; box-shadow: 0 0 8px #ff1493;">INJECT LINKS</button>
+                    </div>
+                </form>
+            </div>
+
         </section>
     </main>
     
@@ -271,17 +359,18 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
         // --- Global Variables & Constants ---
         let bookmarks = []; 
         const STORAGE_KEY = 'cyberpunk_bookmarks';
-        const MAX_TOKENS = 10000; // New requested token limit
+        const MAX_TOKENS = 10000; 
 
         // Chat State Management
         let chatState = {
-            activeBot: 'general', // 'general' or 'cybersec'
+            activeBot: 'general', 
             general: { query: '', response: '' },
-            cybersec: { query: '', response: '' }
+            cybersec: { query: '', response: '' },
+            harvester: { query: '', response: '' } // New state for Harvester
         };
 
         // LLM API configuration (MUST remain empty string)
-        const apiKey = "";
+        const apiKey = "PLACEHOLDER";
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
 
         // --- Utility Functions ---
@@ -395,21 +484,40 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
         }
 
         /**
-         * Populates the Topic dropdown dynamically with unique topics.
+         * Populates the Topic dropdowns dynamically with unique topics.
          */
-        function populateTopicFilter() {
-            const select = document.getElementById('filter-topic');
-            const currentTopic = select.value;
+        function populateTopicFilters() {
+            const filterSelect = document.getElementById('filter-topic');
+            const analysisSelect = document.getElementById('analysis-topic-select');
+            
+            // Get current selected value to maintain state after refresh
+            const currentFilterTopic = filterSelect.value;
+            const currentAnalysisTopic = analysisSelect.value;
+            
             const topics = [...new Set(bookmarks.map(b => b.topic).filter(t => t))].sort();
-            select.innerHTML = '<option value="">All Topics</option>';
+            
+            // Clear and repopulate filter dropdown
+            filterSelect.innerHTML = '<option value="">All Topics</option>';
             topics.forEach(topic => {
                 const option = document.createElement('option');
                 option.value = topic;
                 option.textContent = topic;
-                if (topic === currentTopic) {
+                if (topic === currentFilterTopic) {
                     option.selected = true;
                 }
-                select.appendChild(option);
+                filterSelect.appendChild(option);
+            });
+            
+            // Clear and repopulate analysis dropdown
+            analysisSelect.innerHTML = '<option value="" disabled selected>Select a Topic to Analyze...</option>';
+            topics.forEach(topic => {
+                const option = document.createElement('option');
+                option.value = topic;
+                option.textContent = topic;
+                if (topic === currentAnalysisTopic) {
+                    option.selected = true;
+                }
+                analysisSelect.appendChild(option);
             });
         }
 
@@ -449,7 +557,8 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             // 3. Rendering
             listContainer.innerHTML = '';
             if (filtered.length === 0) {
-                listContainer.innerHTML = `<p class="md:col-span-2 lg:col-span-3 text-gray-500 italic p-4">:: LOG :: No bookmarks match the current filter or deck is empty.</p>`;
+                // Adjusted span for the new layout (lg:grid-cols-3)
+                listContainer.innerHTML = `<p class="lg:col-span-4 text-gray-500 italic p-4">:: LOG :: No bookmarks match the current filter or deck is empty.</p>`;
                 return;
             }
 
@@ -467,6 +576,16 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                                 ${b.name}
                             </a>
                             <p class="text-xs text-gray-400 mt-1 break-all">${b.url}</p>
+                            
+                            ${b.description ? 
+                                `<p class="text-sm text-gray-300 mt-3 p-2 bg-gray-900 rounded hidden group-hover:block transition-all duration-300 border-l border-pink-500 italic">
+                                    <span class="text-pink-400">// Note:</span> ${b.description}
+                                </p>` : ''
+                            }
+                        </div>
+                        <!-- Topic Tag and Buttons -->
+                        <div class="flex justify-between items-end mt-3">
+                            <span class="text-xs inline-block px-2 py-0.5 rounded-full bg-pink-700 text-pink-200 uppercase tracking-widest self-start">${b.topic}</span>
                             <div class="flex space-x-2">
                                 <!-- EDIT BUTTON -->
                                 <button onclick="openEditModal('${b.name}', '${b.url}', '${b.topic}', '${safeDescription}')" class="text-cyan-500 hover:text-cyan-300 p-1 transition duration-150 rounded-full" title="Edit Link">
@@ -478,16 +597,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                                 </button>
                             </div>
                         </div>
-                        <p class="text-xs text-gray-400 mt-1 break-all">${b.url}</p>
-                        
-                        ${b.description ? 
-                            `<p class="text-sm text-gray-300 mt-3 p-2 bg-gray-900 rounded hidden group-hover:block transition-all duration-300 border-l border-pink-500 italic">
-                                <span class="text-pink-400">// Note:</span> ${b.description}
-                            </p>` : ''
-                        }
                     </div>
-                    <!-- Topic Tag at the bottom -->
-                    <span class="text-xs inline-block mt-3 px-2 py-0.5 rounded-full bg-pink-700 text-pink-200 uppercase tracking-widest self-start">${b.topic}</span>
                 `;
                 item.innerHTML = contentHTML;
 
@@ -504,7 +614,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             bookmarks = bookmarks.filter(b => !(b.name === name && b.url === url));
             if (bookmarks.length < initialLength) {
                 showMessage(`Link '${name}' removed.`, 'success');
-                populateTopicFilter(); 
+                populateTopicFilters(); 
                 renderBookmarks();
             }
         }
@@ -529,7 +639,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                 bookmarks.push({ name, url, topic, description });
                 document.getElementById('single-add-form').reset();
                 showMessage(`Link '${name}' added to deck.`, 'success');
-                populateTopicFilter(); 
+                populateTopicFilters(); 
                 renderBookmarks();
             }
         }
@@ -577,7 +687,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                     message += ` (${skippedCount} duplicates skipped.)`;
                 }
                 showMessage(message, 'success');
-                populateTopicFilter(); 
+                populateTopicFilters(); 
                 renderBookmarks();
             } else {
                 showMessage("No valid bulk data found, or data did not meet validation.", 'error');
@@ -620,10 +730,10 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                         if (addedCount > 0 || skippedCount > 0) {
                              let message = `${addedCount} new links imported and merged.`;
                              if (skippedCount > 0) {
-                                creepssage += ` (${skippedCount} duplicates skipped.)`;
+                                 message += ` (${skippedCount} duplicates skipped.)`;
                              }
                              showMessage(message, 'success');
-                             populateTopicFilter(); 
+                             populateTopicFilters(); 
                              renderBookmarks();
                         } else {
                             showMessage("Imported file contains no valid bookmark objects or all were duplicates.", 'error');
@@ -706,7 +816,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
                 closeEditModal();
                 showMessage(`Link '${newName}' updated successfully.`, 'success');
-                populateTopicFilter(); 
+                populateTopicFilters(); 
                 renderBookmarks();
 
             } else {
@@ -715,17 +825,55 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             }
         }
 
-        // --- GEMINI CHATBOT FUNCTIONS ---
+        // --- COLLAPSE FUNCTION ---
+
+        /**
+         * Toggles the visibility of the release notes section.
+         */
+        window.toggleReleaseNotes = function() {
+            const content = document.getElementById('release-notes-content');
+            const icon = document.getElementById('release-notes-icon');
+
+            if (content.classList.contains('collapsed')) {
+                // Expand
+                content.classList.remove('collapsed');
+                // Set max-height to scrollHeight to enable the transition
+                content.style.maxHeight = content.scrollHeight + "px";
+                icon.classList.remove('rotate-180');
+            } else {
+                // Collapse
+                content.classList.add('collapsed');
+                // Set max-height back to 0
+                content.style.maxHeight = "0px";
+                icon.classList.add('rotate-180');
+            }
+        }
+
+
+        // --- GEMINI CORE API UTILITIES ---
 
         /**
          * Executes the Gemini API call with exponential backoff and retry logic 
          * for transient failures, especially rate limit (429) errors.
          */
-        async function fetchWithBackoff(url, options, retries = 5) { // Increased retries to 5 for better resilience
+        async function fetchWithBackoff(url, options, retries = 5) {
             for (let i = 0; i < retries; i++) {
                 try {
                     const response = await fetch(url, options);
                     
+                    if (response.status === 401) {
+                         // Specific handling for Unauthorized errors in this environment
+                         if (i < retries - 1) {
+                            const delay = Math.pow(2, i) * 1000 + (Math.random() * 500); 
+                            console.warn(`[API] Unauthorized (401). Retrying in ${delay.toFixed(0)}ms... (Attempt ${i + 2}/${retries})`);
+                            showMessage(`SYSTEM WARNING: Authentication failed (401). Retrying API query... (Attempt ${i + 2}/${retries})`, 'error');
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        } else {
+                            throw new Error("Final API Retry Failed: HTTP error! Status: 401 (Unauthorized)");
+                        }
+                    }
+
                     if (response.status === 429) {
                         if (i < retries - 1) {
                             // Exponential backoff with jitter
@@ -758,6 +906,9 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             }
         }
 
+
+        // --- GEMINI FEATURE 1: DESCRIPTION GENERATION ---
+
         /**
          * Calls Gemini to generate a description for a given URL and Name.
          */
@@ -772,9 +923,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
             const payload = {
                 contents: [{ parts: [{ text: prompt }] }],
-                // Use a strict system instruction to get a clean description
                 systemInstruction: { parts: [{ text: "You are a professional summarization AI. You must respond with only the generated description text, no preamble or explanation. Keep the response under 15 words." }] },
-                // *** ADDED: Max token limit set to 10000 ***
                 generationConfig: {
                     maxOutputTokens: MAX_TOKENS 
                 }
@@ -801,7 +950,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
             } catch (error) {
                 console.error("Description API Error:", error);
-                showMessage("ERROR: Description generation failed.", 'error');
+                showMessage("ERROR: Description generation failed. Check console.", 'error');
             } finally {
                 button.disabled = false;
                 button.textContent = originalText;
@@ -823,6 +972,293 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             await generateDescription(url, name);
         }
 
+        // --- GEMINI FEATURE 2: TOPIC ANALYSIS ---
+        
+        /**
+         * Hides or shows the analysis output based on topic selection.
+         */
+        window.handleAnalysisTopicChange = function() {
+             const select = document.getElementById('analysis-topic-select');
+             const outputDiv = document.getElementById('analysis-output');
+             if (select.value === "") {
+                 outputDiv.classList.add('hidden');
+             }
+        }
+
+        /**
+         * Generates and displays the Topic Analysis.
+         */
+        window.handleTopicAnalysis = async function() {
+            const select = document.getElementById('analysis-topic-select');
+            const topicName = select.value;
+            const outputDiv = document.getElementById('analysis-output');
+            const button = document.getElementById('analyze-topic-btn');
+            const originalText = button.textContent;
+
+            if (!topicName) {
+                outputDiv.textContent = "Please select a topic with at least one bookmark to analyze.";
+                outputDiv.classList.remove('hidden');
+                showMessage("No topic selected.", 'info');
+                return;
+            }
+
+            const resources = bookmarks.filter(b => b.topic === topicName);
+            if (resources.length === 0) {
+                 outputDiv.textContent = `No bookmarks found for topic: ${topicName}.`;
+                 outputDiv.classList.remove('hidden');
+                 showMessage(`Topic '${topicName}' is empty.`, 'info');
+                 return;
+            }
+            
+            outputDiv.innerHTML = `<p class="text-cyan-400 italic">:: ANALYZING :: Processing ${resources.length} resources for topic "${topicName}"...</p>`;
+            outputDiv.classList.remove('hidden');
+
+            button.disabled = true;
+            button.textContent = 'EXECUTING PROTOCOL...';
+
+            // Prepare the prompt content
+            let resourceList = resources.map((r, i) => 
+                `${i + 1}. Name: ${r.name} | URL: ${r.url} | Description: ${r.description || 'N/A'}`
+            ).join('\n');
+            
+            const prompt = `Analyze the following list of bookmarks related to the topic of '${topicName}'. Based ONLY on the provided data, perform three distinct tasks:
+
+1.  **TOPIC SUMMARY:** Generate a concise, single-paragraph summary (3-4 sentences maximum) that describes the collective focus and purpose of these resources.
+2.  **KEYWORD SUGGESTIONS:** Suggest 3 to 5 highly related and specific keywords or sub-topics that could be used to further organize this category. List them separated by commas.
+3.  **ESSENTIAL RESOURCES:** Identify the 3 most essential or foundational resources from this list, providing only their Name and a single sentence justification based on their name and description.
+
+Bookmark Data:
+---
+${resourceList}`;
+            
+            const systemInstruction = `You are an organizational AI designed to analyze provided data. Structure your response clearly using the three headings: "TOPIC SUMMARY", "KEYWORD SUGGESTIONS", and "ESSENTIAL RESOURCES". Do not include any preamble, conversational text, or explanations outside these three sections.`;
+
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    maxOutputTokens: MAX_TOKENS 
+                }
+            };
+            
+            try {
+                // Use a non-grounded call as the task is purely analytical on the provided internal data
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text || 'ERROR: No analytical response generated.';
+                
+                // Format the output
+                const formattedOutput = generatedText.replace(/\*\*(.*?)\*\*/g, (match, p1) => 
+                    `<strong class="text-pink-400 block mt-2 text-md">${p1}:</strong>`
+                ).replace(/\n/g, '<br>');
+                
+                outputDiv.innerHTML = `
+                    <p class="text-pink-400 font-bold mb-1">:: ANALYSIS FOR TOPIC: ${topicName} ::</p>
+                    <div class="text-gray-200">${formattedOutput}</div>
+                `;
+                showMessage(`Analysis complete for '${topicName}'.`, 'success');
+
+            } catch (error) {
+                console.error("Analysis API Error:", error);
+                outputDiv.innerHTML = `<p class="text-red-500">ERROR: Topic Analysis failed. Please check console for network or API errors.</p>`;
+                showMessage("Analysis Protocol Failed.", 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+                outputDiv.scrollTop = 0; // Show the top of the result
+            }
+        }
+
+
+        // --- GEMINI FEATURE 3: DATA HARVESTER PROTOCOL ---
+
+        const HarvesterSchema = {
+            type: "ARRAY",
+            items: {
+                type: "OBJECT",
+                properties: {
+                    "name": { "type": "STRING", "description": "The name of the website or resource." },
+                    "url": { "type": "STRING", "description": "A full, valid URL (starting with http or https)." },
+                    "topic": { "type": "STRING", "description": "The single, consistent topic derived from the user's query." },
+                    "description": { "type": "STRING", "description": "A concise, single-sentence summary of the resource." }
+                },
+                "propertyOrdering": ["name", "url", "topic", "description"]
+            }
+        };
+
+        async function generateHarvesterResponse(event) {
+            event.preventDefault();
+            const queryInput = document.getElementById('harvester-query');
+            const countInput = document.getElementById('harvester-count');
+            const outputDiv = document.getElementById('chat-harvester-output');
+            const submitBtn = document.getElementById('harvester-submit-btn');
+            const injectBtn = document.getElementById('harvester-inject-btn');
+            const rawJsonDiv = document.getElementById('harvester-raw-json');
+
+            const userQuery = sanitizeInput(queryInput.value);
+            const count = parseInt(countInput.value, 20);
+            
+            // Basic validation
+            if (!userQuery) {
+                showMessage("Please enter a topic to scout.", 'info');
+                return;
+            }
+            if (count < 1 || count > 20) {
+                showMessage("Resource count must be between 1 and 20.", 'error');
+                return;
+            }
+
+            // Clear previous results
+            rawJsonDiv.textContent = '';
+            injectBtn.disabled = true;
+
+            const userMessage = `<div class="p-2 bg-yellow-900/50 rounded-md mb-2"><strong class="text-yellow-400">QUERY &gt;</strong> Scout for ${count} resources on: ${userQuery}</div>`;
+            outputDiv.innerHTML += userMessage;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+
+            const loadingMessage = `<div id="gemini-loading-harvester" class="text-yellow-400 italic mb-2">HARVESTER &gt; Initiating deep-scan protocol (searching web and compiling data)...</div>`;
+            outputDiv.innerHTML += loadingMessage;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'SCOUTING...';
+
+
+            const systemInstruction = `You are a sophisticated Data Harvester AI. Your sole task is to search the web for high-quality, relevant resources based on the user's query and strictly format the output as a JSON array matching the provided schema.
+
+RULES:
+1. Find exactly ${count} resources.
+2. The 'topic' field MUST be identical for all objects and derived directly from the user's query ('${userQuery}').
+3. The 'url' MUST be a full, valid URL starting with 'http' or 'https'.
+4. Provide a concise, single-sentence 'description' for each site.
+5. Provide ONLY the JSON array in your response. No markdown wrappers, preambles, or extra text.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                //tools: [{ "google_search": {} }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: HarvesterSchema,
+                    maxOutputTokens: MAX_TOKENS 
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                const loading = document.getElementById('gemini-loading-harvester');
+                if (loading) loading.remove();
+
+                if (!jsonText) {
+                    throw new Error("API returned no JSON content.");
+                }
+
+                const harvestedData = JSON.parse(jsonText);
+
+                // Store raw data and enable inject button
+                rawJsonDiv.textContent = jsonText; 
+                injectBtn.disabled = false;
+
+                // Format the results for display
+                let formattedList = harvestedData.map((item, index) => 
+                    `<p class="mt-2 text-sm p-2 bg-black/50 rounded border-l-2 border-yellow-500">
+                        <strong class="text-green-400">${item.name} | </strong> <a href="${item.url}" target="_blank" class="text-cyan-400 hover:underline">${item.url} | </a><span class="text-pink-400">${item.topic} | </span>${item.description}
+                    </p>`
+                ).join('');
+
+                outputDiv.innerHTML += `
+                    <div class="p-2 rounded-md mb-2">
+                        <strong class="text-yellow-400">HARVESTER &gt; Protocol Success. ${harvestedData.length} links prepared.</strong>
+                        <div class="gemini-response mt-1">${formattedList}</div>
+                    </div>
+                `;
+                showMessage(`Harvester success! ${harvestedData.length} links found.`, 'success');
+                outputDiv.scrollTop = outputDiv.scrollHeight;
+
+
+            } catch (error) {
+                console.error("Harvester API Error or JSON Parsing Failed:", error);
+
+                const loading = document.getElementById('gemini-loading-harvester');
+                if (loading) loading.remove();
+
+                outputDiv.innerHTML += `<div class="p-2 bg-red-900/50 rounded-md mb-2"><strong class="text-red-400">ERROR &gt;</strong> Harvester Protocol Failed. Check console for details.</div>`;
+                showMessage("Harvester Protocol Failed. Check console.", 'error');
+
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'SCOUT RESOURCES >';
+            }
+        }
+
+        /**
+         * Takes the raw JSON from the Harvester and injects the links into the deck.
+         */
+        window.injectHarvesterResults = function() {
+            const rawJsonText = document.getElementById('harvester-raw-json').textContent;
+            if (!rawJsonText) {
+                showMessage("No data available to inject.", 'info');
+                return;
+            }
+
+            try {
+                const importedData = JSON.parse(rawJsonText);
+                let addedCount = 0;
+                let skippedCount = 0;
+
+                importedData.forEach(b => {
+                    const name = sanitizeInput(b.name);
+                    const url = sanitizeInput(b.url);
+                    const topic = sanitizeInput(b.topic).split(/\s+/).filter(t => t.length > 0)[0] || 'untagged';
+                    const description = sanitizeInput(b.description || '');
+
+                    if (name && url && topic && (url.startsWith('http://') || url.startsWith('https://'))) {
+                        if (isDuplicate(url, topic)) {
+                            skippedCount++;
+                            return;
+                        }
+                        bookmarks.push({ name, url, topic, description });
+                        addedCount++;
+                    }
+                });
+
+                if (addedCount > 0 || skippedCount > 0) {
+                     let message = `${addedCount} new links injected from harvester.`;
+                     if (skippedCount > 0) {
+                         message += ` (${skippedCount} duplicates skipped.)`;
+                     }
+                     showMessage(message, 'success');
+                     populateTopicFilters(); 
+                     renderBookmarks();
+                     document.getElementById('harvester-raw-json').textContent = ''; // Clear raw data after injection
+                     document.getElementById('harvester-inject-btn').disabled = true;
+                } else {
+                    showMessage("Harvester data contained no valid or unique links.", 'error');
+                }
+
+            } catch (error) {
+                console.error("Injection Error:", error);
+                showMessage("ERROR: Failed to parse Harvester data for injection.", 'error');
+            }
+        }
+
+
+        // --- GEMINI CHATBOT FUNCTIONS (General & CyberSec) ---
+        
         /**
          * Toggles the active chat interface.
          */
@@ -836,36 +1272,44 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             document.getElementById(`tab-${tabName}`).classList.add('active');
 
             const title = document.getElementById('chat-title');
+            title.classList.remove('text-green-400', 'text-cyan-400', 'text-yellow-400'); // Remove all color classes
+
             if (tabName === 'general') {
                 title.textContent = '// Gemini Data Stream';
-                title.classList.remove('text-green-400');
                 title.classList.add('text-cyan-400');
-            } else {
+            } else if (tabName === 'cybersec') {
                 title.textContent = '// CyberSec Architect';
-                title.classList.remove('text-cyan-400');
                 title.classList.add('text-green-400');
+            } else { // harvester
+                title.textContent = '// Data Harvester Protocol';
+                title.classList.add('text-yellow-400');
             }
             
             // Re-enable/disable save button based on current chat history
+            // Harvester doesn't use the standard save button logic for its main output
             const saveBtn = document.getElementById(`save-chat-btn-${tabName}`);
-            saveBtn.disabled = !chatState[tabName].response;
+            if (saveBtn) {
+                 saveBtn.disabled = !chatState[tabName].response;
+            }
         }
 
         /**
-         * Generic function to handle API calls and UI updates for a specific bot.
+         * Generic function to handle API calls and UI updates for a specific bot (General/CyberSec).
          */
-        async function handleGeminiCall(userQuery, botKey, systemInstruction = null) {
+        async function handleChatbotCall(userQuery, botKey, systemInstruction = null) {
             const outputDiv = document.getElementById(`chat-${botKey}-output`);
             const queryInput = document.getElementById(`${botKey}-query`);
             const submitBtn = document.getElementById(`${botKey}-submit-btn`);
-            const saveBtn = document.getElementById(`save-chat-btn-${botKey}`);
+            const saveBtn = document.getElementById(`save-chat-btn-${botKey}`); 
 
             if (!userQuery) return;
 
             // Update UI state
             submitBtn.disabled = true;
             submitBtn.textContent = 'TRANSMITTING...';
-            saveBtn.disabled = true;
+            if (saveBtn) { 
+                saveBtn.disabled = true;
+            }
 
             const userMessage = `<div class="p-2 bg-blue-900/50 rounded-md mb-2"><strong class="text-blue-400">USER &gt;</strong> ${userQuery}</div>`;
             outputDiv.innerHTML += userMessage;
@@ -879,7 +1323,6 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
                 tools: [{ "google_search": {} }],
-                // *** ADDED: Max token limit set to 10000 ***
                 generationConfig: {
                     maxOutputTokens: MAX_TOKENS 
                 }
@@ -899,12 +1342,18 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                 const result = await response.json();
                 const candidate = result.candidates?.[0];
                 let generatedText = "ERROR: No response received.";
-                // *** ADDED: Token Info Extraction ***
                 let tokenInfo = result.usageMetadata || null;
 
-                if (candidate && candidate.content?.parts?.[0]?.text) {
-                    generatedText = candidate.content.parts[0].text;
+                if (candidate && candidate.content?.parts) {
+                    generatedText = candidate.content.parts
+                        .map(part => part.text || (part.inlineData ? `[${part.inlineData.mimeType} content detected]` : ''))
+                        .join(''); 
+
+                    if (!generatedText) {
+                         generatedText = "ERROR: No text content found in response parts.";
+                    }
                 }
+
 
                 // Remove loading message
                 const loading = document.getElementById(`gemini-loading-${botKey}`);
@@ -912,7 +1361,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
 
                 const responseColor = botKey === 'cybersec' ? 'text-green-500' : 'text-pink-500';
                 
-                // *** ADDED: Token Counter Display ***
+                // Token Counter Display
                 let tokenDisplay = '';
                 if (tokenInfo) {
                     const input = tokenInfo.promptTokenCount || 0;
@@ -934,16 +1383,21 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
                     </div>
                 `;
                 outputDiv.innerHTML += geminiMessage;
+                // Scroll to the bottom to show the newest message
                 outputDiv.scrollTop = outputDiv.scrollHeight;
 
                 // Store for potential saving
                 chatState[botKey].query = userQuery;
                 chatState[botKey].response = generatedText;
-                saveBtn.disabled = false;
+                
+                if (saveBtn) { 
+                    saveBtn.disabled = false;
+                }
+
                 queryInput.value = ''; // Clear input on success
 
             } catch (error) {
-                console.error("Gemini API Error:", error);
+                console.error("Chatbot API Error:", error);
                 
                 const loading = document.getElementById(`gemini-loading-${botKey}`);
                 if (loading) loading.remove();
@@ -965,7 +1419,7 @@ GitHub | https://github.com | Code | Repository hosting and version control" cla
             event.preventDefault();
             const userQuery = sanitizeInput(document.getElementById('general-query').value);
             // General bot has no specific system instruction
-            await handleGeminiCall(userQuery, 'general');
+            await handleChatbotCall(userQuery, 'general');
         }
 
 
@@ -983,7 +1437,7 @@ RULES:
 1. When a user asks a question *related* to your field (computer science, cybersecurity, networking, IT, or software architecture), you must provide a detailed and accurate response, providing external web sources where possible.
 2. When a user asks a question that is *NOT* related to your field (e.g., cooking, sports, philosophy, history, fashion, art), you must respond with only the phrase "OFF-TOPIC: Request outside operational parameters." Do not provide any other information or explanation in this case.`;
             
-            await handleGeminiCall(userQuery, 'cybersec', cyberSecSystemPrompt);
+            await handleChatbotCall(userQuery, 'cybersec', cyberSecSystemPrompt);
         }
         
         /**
@@ -993,7 +1447,7 @@ RULES:
             const botKey = chatState.activeBot;
             const currentQuery = chatState[botKey].query;
             const currentResponse = chatState[botKey].response;
-            const botName = botKey === 'general' ? 'GEMINI' : 'CYBERSECARCHITECT';
+            const botName = botKey === 'general' ? 'GEMINI' : (botKey === 'cybersec' ? 'CYBERSECARCHITECT' : 'DATAHARVESTER');
 
             if (!currentResponse) {
                 showMessage("No active response to save.", 'info');
@@ -1029,6 +1483,10 @@ RULES:
         window.exportBookmarksData = exportBookmarksData; 
         window.handleDescriptionGeneration = handleDescriptionGeneration;
         window.openEditModal = openEditModal;
+        window.handleTopicAnalysis = handleTopicAnalysis;
+        window.injectHarvesterResults = injectHarvesterResults; // Exposed for button
+        window.handleAnalysisTopicChange = handleAnalysisTopicChange; // Exposed for onchange
+
         // --- Initialization ---
 
         window.onload = function() {
@@ -1036,18 +1494,25 @@ RULES:
             document.getElementById('single-add-form').addEventListener('submit', addSingleBookmark);
             document.getElementById('edit-form').addEventListener('submit', saveEditedBookmark);
             
-            // Attach specific handlers to the two chat forms
+            // Attach specific handlers to the chat forms
             document.getElementById('gemini-form').addEventListener('submit', generateGeneralResponse);
             document.getElementById('cybersec-form').addEventListener('submit', generateCyberSecResponse);
-
+            document.getElementById('harvester-form').addEventListener('submit', generateHarvesterResponse); // NEW
 
             // Initial load and render
             loadBookmarks();
-            populateTopicFilter(); 
+            populateTopicFilters(); 
             renderBookmarks();
             
             // Ensure the correct tab is displayed on load
             switchChatTab('general');
+            
+            // Manually initialize release notes to COLLAPSED state after content loads
+            const content = document.getElementById('release-notes-content');
+            if (content) {
+                content.classList.add('collapsed');
+                content.style.maxHeight = "0px"; 
+            }
             
             console.log("Cyber-Deck Initialized. Data loaded from localStorage.");
         };
